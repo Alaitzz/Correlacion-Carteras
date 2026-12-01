@@ -1,0 +1,7 @@
+nombre,estado,bytes,tipo,url_final
+justetf_iShares_IE00B4L5Y983,200,445358,text/html;charset=UTF-8,https://www.justetf.com/en/etf-profile.html?isin=IE00B4L5Y983
+justetf_Vanguard_IE00BK5BQT80,200,444283,text/html;charset=UTF-8,https://www.justetf.com/en/etf-profile.html?isin=IE00BK5BQT80
+justetf_Xtrackers_IE00BJ0KDQ92,200,444726,text/html;charset=UTF-8,https://www.justetf.com/en/etf-profile.html?isin=IE00BJ0KDQ92
+justetf_Amundi_LU1681043599,200,442014,text/html;charset=UTF-8,https://www.justetf.com/en/etf-profile.html?isin=LU1681043599
+ishares_IWDA_csv,200,3744639,text/html; charset=utf-8,https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund/1506575576011.ajax?fileType=csv&fileName=SWDA_holdings&dataType=fund
+ishares_IWDA_pagina,200,3744639,text/html; charset=utf-8,https://www.ishares.com/uk/individual/en/products/251882/ishares-msci-world-ucits-etf-acc-fund
