@@ -140,6 +140,22 @@
     border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; max-width: 320px;
     box-shadow: 0 6px 24px rgba(0,0,0,.12); display: none; line-height: 1.45;
   }
+
+  /* Composición */
+  .comp-head { font-size: 22px; line-height: 1.3; font-weight: 600; max-width: 40ch; margin: 0 0 6px; }
+  .bars { list-style: none; padding: 0; margin: 0; }
+  .bars li { display: grid; grid-template-columns: minmax(0, 11em) 1fr 3.6em; gap: 10px; align-items: center; padding: 5px 0; font-size: 15px; }
+  .bars .track { height: 8px; border-radius: 4px; background: var(--neutral); overflow: hidden; }
+  .bars .fill { height: 100%; border-radius: 4px; background: var(--line-series); }
+  .bars .v { text-align: right; color: var(--muted); font-size: 14px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 18px; }
+  @media (max-width: 900px) { .three { grid-template-columns: 1fr; gap: 24px; } }
+  .cmp td, .cmp th { padding: 7px 6px; font-size: 15px; }
+  .cmp td.num, .cmp th.num { width: 5.5em; }
+  .cmp tr.shared td:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pos-3); margin-right: 8px; vertical-align: 1px; }
+  .cmp tr.solo td { color: var(--faint); }
+  .key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .key::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pos-3); }
   @media (prefers-reduced-motion: no-preference) { .scale span { transition: background-color .3s; } }
 </style>
 </head>
@@ -234,6 +250,27 @@
     </section>
   </div>
 
+
+  <section aria-labelledby="t-dentro">
+    <h2 id="t-dentro">Qué hay dentro de tus fondos</h2>
+    <p class="lead">Dos fondos con nombres distintos pueden estar comprando las mismas empresas. Aquí ves dónde está realmente tu dinero
+      y en qué coinciden tus fondos por dentro.</p>
+    <div id="dentro-cartera"></div>
+
+    <h3 style="margin-top:40px;font-size:20px">Compara dos fondos por dentro</h3>
+    <div class="row" style="margin:10px 0 16px">
+      <select id="cmp-a" aria-label="Primer fondo a comparar"></select>
+      <span class="small">con</span>
+      <select id="cmp-b" aria-label="Segundo fondo a comparar"></select>
+    </div>
+    <div id="dentro-pareja"></div>
+
+    <details style="margin-top:28px">
+      <summary>Ver todas las parejas de tu lista</summary>
+      <div id="dentro-todas" style="overflow-x:auto"></div>
+    </details>
+  </section>
+
   <section aria-labelledby="t-anadir">
     <h2 id="t-anadir">Qué podrías añadir para repartir el riesgo</h2>
     <p class="lead">Fondos que no tienes, ordenados de menos a más parecidos a tu cartera (teniendo en cuenta cuánto dinero pones en cada uno).
@@ -266,6 +303,8 @@
       <dt>De dónde salen los datos</dt>
       <dd>Precios semanales de justETF (ETFs, buscados por ISIN, con los dividendos reinvertidos) y de Yahoo Finance (índices y fondos), todo en <span class="base"></span>.
         Se actualizan cada semana de forma automática.</dd>
+      <dt>Composición de los fondos</dt>
+      <dd>Las 10 mayores empresas, los países y los sectores de cada ETF, según su ficha en justETF. Se actualiza cada semana.</dd>
       <dt>Parecido (correlación)</dt>
       <dd>Mide si dos fondos suben y bajan en las mismas semanas. No dice cuánto ganan, solo si se mueven a la vez.</dd>
       <dt>Cuánto sube y baja (volatilidad)</dt>
@@ -282,6 +321,7 @@
 <div id="tip" role="tooltip"></div>
 
 <script src="datos.js"></script>
+<script src="posiciones.js" onerror="window.POSICIONES=null"></script>
 <script>
 "use strict";
 const D = window.DATOS_CORRELACION;
@@ -305,7 +345,7 @@ const PORT = "__cartera__";
 
 // ---------- Estado ----------
 const DEFECTO = ["IE00B4L5Y983", "IE00B5BMR087", "IE00B53SZB19", "IE00BKM4GZ66", "IE00B4WXJJ64", "DE000A0S9GB0"];
-const st = { sel: [], pesos: {}, anos: 5, freq: "W", umbral: 0.9, cat: "Todos", movA: null, movB: null, ventana: 52, tabla: false };
+const st = { sel: [], pesos: {}, anos: 5, freq: "W", umbral: 0.9, cat: "Todos", movA: null, movB: null, cmpA: null, cmpB: null, _cmpAuto: true, ventana: 52, tabla: false };
 
 function leerHash() {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -756,11 +796,177 @@ function renderMovil() {
   $("#msg-movil").textContent = `${nombre(st.movA)} y ${nombre(st.movB)}: su parecido ha ido de ${fmt(Math.min(...rs))} a ${fmt(Math.max(...rs))}; ahora es ${fmt(rs[rs.length - 1])}.`;
 }
 
+
+// ---------- Qué hay dentro ----------
+const POS = (window.POSICIONES && window.POSICIONES.fondos) || null;
+const PAISES_ES = { "United States": "Estados Unidos", "Japan": "Japón", "United Kingdom": "Reino Unido", "Canada": "Canadá",
+  "Taiwan": "Taiwán", "China": "China", "India": "India", "France": "Francia", "Germany": "Alemania", "Switzerland": "Suiza",
+  "Netherlands": "Países Bajos", "Australia": "Australia", "South Korea": "Corea del Sur", "Korea": "Corea del Sur", "Brazil": "Brasil",
+  "Spain": "España", "Italy": "Italia", "Sweden": "Suecia", "Denmark": "Dinamarca", "Ireland": "Irlanda", "Hong Kong": "Hong Kong",
+  "Saudi Arabia": "Arabia Saudí", "South Africa": "Sudáfrica", "Mexico": "México", "Belgium": "Bélgica", "Finland": "Finlandia",
+  "Norway": "Noruega", "Austria": "Austria", "Portugal": "Portugal", "Singapore": "Singapur", "Israel": "Israel", "Poland": "Polonia",
+  "Indonesia": "Indonesia", "Thailand": "Tailandia", "Malaysia": "Malasia", "United Arab Emirates": "Emiratos Árabes Unidos",
+  "Other": "Otros" };
+const SECTORES_ES = { "Technology": "Tecnología", "Finance": "Finanzas", "Healthcare": "Salud", "Industrials": "Industria",
+  "Consumer Non-Cyclicals": "Consumo básico", "Consumer Cyclicals": "Consumo no básico", "Telecommunication": "Telecomunicaciones",
+  "Energy": "Energía", "Basic Materials": "Materiales", "Utilities": "Suministros (luz, agua…)", "Real Estate": "Inmobiliario", "Other": "Otros" };
+const tPais = (n) => PAISES_ES[n] || n, tSector = (n) => SECTORES_ES[n] || n;
+const comp = (id) => (POS && BYID[id] && BYID[id].isin && POS[BYID[id].isin]) || null;
+const filas = (x) => Array.isArray(x) ? x : [];
+const nf1 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
+const pct1 = (v) => v == null ? "—" : nf1.format(v * 100) + " %";
+
+// Reparto ponderado de toda tu cartera (solo con los fondos de los que hay datos)
+function repartoCartera(campo) {
+  const w = pesosNorm(); const acc = {}; let cubierto = 0;
+  for (const id of st.sel) {
+    const c = comp(id); if (!c || !filas(c[campo]).length) continue;
+    cubierto += w[id];
+    for (const r of filas(c[campo])) acc[r.n] = (acc[r.n] || 0) + w[id] * r.p;
+  }
+  return { cubierto, filas: Object.entries(acc).map(([n, p]) => ({ n, p: cubierto ? p / cubierto : 0 })) };
+}
+function empresasCartera() {
+  const w = pesosNorm(); const acc = {}; let cubierto = 0;
+  for (const id of st.sel) {
+    const c = comp(id); if (!c || !filas(c.empresas).length) continue;
+    cubierto += w[id];
+    for (const e of filas(c.empresas)) {
+      acc[e.isin] = acc[e.isin] || { nombre: e.nombre, p: 0, fondos: 0 };
+      acc[e.isin].p += w[id] * e.peso; acc[e.isin].fondos++;
+    }
+  }
+  return { cubierto, filas: Object.values(acc).sort((a, b) => b.p - a.p) };
+}
+function barras(items, traducir, max = 6) {
+  const otros = items.filter((r) => r.n === "Other").reduce((s, r) => s + r.p, 0);
+  const lista = items.filter((r) => r.n !== "Other").sort((a, b) => b.p - a.p);
+  const top = lista.slice(0, max), resto = lista.slice(max).reduce((s, r) => s + r.p, 0) + otros;
+  if (resto > 0.0005) top.push({ n: "Other", p: resto });
+  const escala = Math.max(...top.map((r) => r.p), 0.01);
+  return `<ul class="bars">${top.map((r) => `<li><span>${esc(traducir(r.n))}</span><span class="track"><span class="fill" style="display:block;width:${(r.p / escala * 100).toFixed(1)}%;${r.n === "Other" ? "background:var(--faint)" : ""}"></span></span><span class="v">${pct1(r.p)}</span></li>`).join("")}</ul>`;
+}
+// Parte común de dos repartos: suma de lo que comparten (sin contar "Otros")
+function enComun(a, b) {
+  const mb = Object.fromEntries(filas(b).filter((r) => r.n !== "Other").map((r) => [r.n, r.p]));
+  return filas(a).filter((r) => r.n !== "Other").reduce((s, r) => s + Math.min(r.p, mb[r.n] || 0), 0);
+}
+function empresasComunes(ca, cb) {
+  const eb = Object.fromEntries(filas(cb.empresas).map((e) => [e.isin, e]));
+  return filas(ca.empresas).filter((e) => eb[e.isin]);
+}
+
+function renderDentroCartera() {
+  const cont = $("#dentro-cartera");
+  if (!POS) { cont.innerHTML = '<p class="empty">La composición de los fondos aún no está disponible. Aparecerá tras la próxima actualización automática.</p>'; return; }
+  if (!st.sel.length) { cont.innerHTML = '<p class="empty">Elige tus fondos para ver dónde está tu dinero.</p>'; return; }
+  const pa = repartoCartera("paises"), se = repartoCartera("sectores"), em = empresasCartera();
+  if (!pa.cubierto) { cont.innerHTML = '<p class="empty">No hay datos de composición para los fondos de tu lista (por ejemplo, el oro o los fondos no cotizados no tienen empresas dentro).</p>'; return; }
+  const principal = pa.filas.filter((r) => r.n !== "Other").sort((a, b) => b.p - a.p)[0];
+  const sinDatos = st.sel.filter((id) => !comp(id)).map((id) => BYID[id].nombre);
+  let frase = principal ? `El ${pct1(principal.p)} de tu dinero en acciones está en ${tPais(principal.n)}.` : "";
+  const top3 = em.filas.slice(0, 3);
+  cont.innerHTML = `
+    <p class="comp-head">${frase}</p>
+    ${top3.length ? `<p class="lead">Las empresas en las que más dinero tienes son ${top3.map((e) => esc(e.nombre)).join(", ").replace(/, ([^,]*)$/, " y $1")}.</p>` : ""}
+    <div class="three">
+      <div><h3>Países</h3>${barras(pa.filas, tPais)}</div>
+      <div><h3>Sectores</h3>${barras(se.filas, tSector)}</div>
+      <div><h3>Empresas</h3>
+        <ul class="bars">${em.filas.slice(0, 7).map((e) => `<li title="${esc(e.nombre)}"><span>${esc(corto(e.nombre, 18))}</span><span class="track"><span class="fill" style="display:block;width:${(e.p / em.filas[0].p * 100).toFixed(1)}%"></span></span><span class="v">${pct1(e.p)}</span></li>`).join("")}</ul>
+      </div>
+    </div>
+    <p class="small faint" style="margin-top:14px">Calculado con los fondos que tienen empresas dentro (${pct1(pa.cubierto)} de tu dinero).
+      ${sinDatos.length ? `No se incluyen: ${sinDatos.map(esc).join(", ")}.` : ""}
+      En “Empresas”, solo se cuentan las 10 mayores de cada fondo, así que la cifra real es algo mayor.</p>`;
+}
+
+function opcionesCmp() {
+  const con = st.sel.filter((id) => comp(id));
+  const resto = ACT.filter((a) => !st.sel.includes(a.id) && comp(a.id)).map((a) => a.id);
+  const opts = con.map((id) => [id, BYID[id].nombre]).concat(resto.map((id) => [id, BYID[id].nombre + " (no está en tu lista)"]));
+  if (opts.length < 2) return false;
+  const valid = new Set(opts.map((o) => o[0]));
+  if (!valid.has(st.cmpA) || !valid.has(st.cmpB) || st.cmpA === st.cmpB || st._cmpAuto) {
+    // por defecto: la pareja de tu lista que más se parece
+    let best = null;
+    const { ids, M } = CALC;
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      if (!comp(ids[i]) || !comp(ids[j]) || M[i][j].r == null) continue;
+      if (!best || M[i][j].r > best[2]) best = [ids[i], ids[j], M[i][j].r];
+    }
+    if (best) { st.cmpA = best[0]; st.cmpB = best[1]; } else { st.cmpA = opts[0][0]; st.cmpB = opts[1][0]; }
+    st._cmpAuto = true;
+  }
+  for (const [sel, v] of [["#cmp-a", st.cmpA], ["#cmp-b", st.cmpB]]) {
+    $(sel).innerHTML = opts.map(([id, t]) => `<option value="${esc(id)}" ${id === v ? "selected" : ""}>${esc(corto(t, 58))}</option>`).join("");
+  }
+  return true;
+}
+
+function renderDentroPareja() {
+  const cont = $("#dentro-pareja");
+  if (!POS || !opcionesCmp()) { cont.innerHTML = '<p class="empty">Hacen falta al menos dos fondos con datos de composición.</p>'; return; }
+  const A = BYID[st.cmpA], B = BYID[st.cmpB], ca = comp(st.cmpA), cb = comp(st.cmpB);
+  const comunes = empresasComunes(ca, cb);
+  const nA = filas(ca.empresas).length, nB = filas(cb.empresas).length;
+  const pPaises = enComun(ca.paises, cb.paises), pSect = enComun(ca.sectores, cb.sectores);
+  const resumen = !(ca.paises_completo && cb.paises_completo && ca.sectores_completo && cb.sectores_completo);
+  const titulo = comunes.length >= 10 ? "Por dentro son casi el mismo fondo: comparten sus 10 mayores empresas."
+    : comunes.length >= 7 ? `Por dentro son muy parecidos: comparten ${comunes.length} de sus 10 mayores empresas.`
+    : comunes.length >= 3 ? `Comparten ${comunes.length} de sus 10 mayores empresas.`
+    : comunes.length ? `Solo comparten ${comunes.length === 1 ? "1 de sus mayores empresas" : comunes.length + " de sus mayores empresas"}.`
+    : "No comparten ninguna de sus mayores empresas.";
+  const ia = CALC.ids.indexOf(st.cmpA), ib = CALC.ids.indexOf(st.cmpB);
+  const r = ia >= 0 && ib >= 0 ? CALC.M[ia][ib].r : corr(CALC.R[st.cmpA], CALC.R[st.cmpB]).r;
+  // tabla de empresas: unión de las 10 mayores de cada uno
+  const ea = Object.fromEntries(filas(ca.empresas).map((e) => [e.isin, e])), eb = Object.fromEntries(filas(cb.empresas).map((e) => [e.isin, e]));
+  const todas = [...new Set([...filas(ca.empresas), ...filas(cb.empresas)].map((e) => e.isin))]
+    .map((k) => ({ k, nombre: (ea[k] || eb[k]).nombre, a: ea[k] ? ea[k].peso : null, b: eb[k] ? eb[k].peso : null }))
+    .sort((x, y) => ((x.a != null && x.b != null) === (y.a != null && y.b != null) ? (Math.max(y.a || 0, y.b || 0) - Math.max(x.a || 0, x.b || 0)) : (x.a != null && x.b != null ? -1 : 1)));
+  const paises = [...new Set([...filas(ca.paises), ...filas(cb.paises)].map((x) => x.n))].filter((n) => n !== "Other");
+  const pa = Object.fromEntries(filas(ca.paises).map((x) => [x.n, x.p])), pb = Object.fromEntries(filas(cb.paises).map((x) => [x.n, x.p]));
+  paises.sort((x, y) => Math.max(pb[y] || 0, pa[y] || 0) - Math.max(pb[x] || 0, pa[x] || 0));
+  const cab = `<tr><th></th><th class="num" style="white-space:nowrap" title="${esc(A.nombre)}">${esc(corto(A.nombre, innerWidth < 600 ? 11 : 15))}</th><th class="num" style="white-space:nowrap" title="${esc(B.nombre)}">${esc(corto(B.nombre, innerWidth < 600 ? 11 : 15))}</th></tr>`;
+  cont.innerHTML = `
+    <p class="comp-head">${titulo}</p>
+    <p class="lead">Invierten ${resumen ? "al menos " : ""}un <b>${pct1(pPaises)}</b> en los mismos países y ${resumen ? "al menos " : ""}un <b>${pct1(pSect)}</b> en los mismos sectores${r != null ? `, y su parecido en bolsa es de <b>${fmt(r)}</b> (${interp(r)})` : ""}.
+      ${A.nombre} tiene ${ca.n_empresas ? nf0.format(ca.n_empresas) + " empresas" : "—"}; ${B.nombre}, ${cb.n_empresas ? nf0.format(cb.n_empresas) : "—"}.</p>
+    <div class="two" style="gap:40px">
+      <div style="overflow-x:auto">
+        <h3>Sus mayores empresas <span class="key" style="margin-left:10px">en los dos</span></h3>
+        <table class="cmp"><thead>${cab}</thead><tbody>${todas.map((e) => `<tr class="${e.a != null && e.b != null ? "shared" : "solo"}"><td>${esc(e.nombre)}</td><td class="num">${e.a == null ? "—" : pct1(e.a)}</td><td class="num">${e.b == null ? "—" : pct1(e.b)}</td></tr>`).join("")}</tbody></table>
+        <p class="small faint" style="margin-top:8px">“—” significa que la empresa no está entre las 10 mayores de ese fondo (puede estar con menos peso).</p>
+      </div>
+      <div style="overflow-x:auto">
+        <h3>Países</h3>
+        <table class="cmp"><thead>${cab}</thead><tbody>${paises.map((n) => `<tr><td>${esc(tPais(n))}</td><td class="num">${pa[n] == null ? "—" : pct1(pa[n])}</td><td class="num">${pb[n] == null ? "—" : pct1(pb[n])}</td></tr>`).join("")}</tbody></table>
+        <p class="small faint" style="margin-top:8px">${resumen ? "justETF solo muestra los principales países y sectores de cada fondo, así que el porcentaje en común real suele ser algo mayor. " : ""}Composición a ${ca.fecha ? new Date(ca.fecha + "T00:00:00Z").toLocaleDateString("es-ES", { month: "long", year: "numeric", timeZone: "UTC" }) : "fecha reciente"}, según justETF.</p>
+      </div>
+    </div>`;
+}
+
+function renderDentroTodas() {
+  const cont = $("#dentro-todas");
+  const ids = CALC.ids.filter((id) => comp(id));
+  if (!POS || ids.length < 2) { cont.innerHTML = '<p class="empty">Hacen falta al menos dos fondos con datos de composición.</p>'; return; }
+  const rows = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const a = comp(ids[i]), b = comp(ids[j]);
+    const ii = CALC.ids.indexOf(ids[i]), jj = CALC.ids.indexOf(ids[j]);
+    rows.push({ a: ids[i], b: ids[j], e: empresasComunes(a, b).length, p: enComun(a.paises, b.paises), s: enComun(a.sectores, b.sectores), r: CALC.M[ii][jj].r });
+  }
+  rows.sort((x, y) => y.e - x.e || y.p - x.p);
+  cont.innerHTML = `<table class="cmp" style="margin-top:8px"><thead><tr><th>Pareja</th><th class="num">Mayores empresas en común</th><th class="num">Mismos países</th><th class="num">Mismos sectores</th><th class="num">Parecido en bolsa</th></tr></thead><tbody>${
+    rows.map((x) => `<tr><td>${esc(BYID[x.a].nombre)} <span class="faint">y</span> ${esc(BYID[x.b].nombre)}</td><td class="num">${x.e} de 10</td><td class="num">${pct1(x.p)}</td><td class="num">${pct1(x.s)}</td><td class="num">${fmt(x.r)}</td></tr>`).join("")}</tbody></table>`;
+}
+function renderDentro() { renderDentroCartera(); renderDentroPareja(); renderDentroTodas(); }
+
 // ---------- Orquestación ----------
 function actualizar(cambioSel) {
   calcular();
   if (cambioSel) renderCatalogo();
-  renderSeleccion(); renderVeredicto(); renderHeatmap(); renderPares(); renderDendro(); renderRanking(); renderMovil();
+  renderSeleccion(); renderVeredicto(); renderHeatmap(); renderPares(); renderDendro(); renderDentro(); renderRanking(); renderMovil();
   escribirHash();
 }
 function segmentado(sel, get, set) {
@@ -808,6 +1014,8 @@ function init() {
   $("#filtro-cat").innerHTML = cats.map((c) => `<option>${esc(c)}</option>`).join("");
   $("#filtro-cat").addEventListener("change", (e) => { st.cat = e.target.value; renderRanking(); });
   $("#mov-a").addEventListener("change", (e) => { st.movA = e.target.value; renderMovil(); });
+  $("#cmp-a").addEventListener("change", (e) => { st.cmpA = e.target.value; st._cmpAuto = false; renderDentroPareja(); });
+  $("#cmp-b").addEventListener("change", (e) => { st.cmpB = e.target.value; st._cmpAuto = false; renderDentroPareja(); });
   $("#mov-b").addEventListener("change", (e) => { st.movB = e.target.value; renderMovil(); });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => actualizar(false));
   let rt, anchoPrev = innerWidth; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - anchoPrev) > 40) { anchoPrev = innerWidth; actualizar(false); } }, 150); });
