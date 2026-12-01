@@ -1,0 +1,36 @@
+isin,nombre,categoria,ticker
+IE00B4L5Y983,iShares Core MSCI World (Acc),Renta variable global,IWDA.AS
+IE00BJ0KDQ92,Xtrackers MSCI World 1C,Renta variable global,XDWD.DE
+LU1681043599,Amundi MSCI World (Acc),Renta variable global,CW8.PA
+IE00BK5BQT80,Vanguard FTSE All-World (Acc),Renta variable global,VWCE.DE
+IE00B3YLTY66,SPDR MSCI ACWI IMI,Renta variable global,SPYI.DE
+IE00B8GKDB10,Vanguard FTSE All-World High Dividend Yield,Renta variable global,VHYL.AS
+IE00B03HD191,Vanguard Global Stock Index Fund EUR Acc (fondo indexado),Renta variable global,
+LU0996182563,Amundi Index MSCI World AE-C (fondo indexado),Renta variable global,
+IE00BYX5NX33,Fidelity MSCI World Index Fund P-Acc-EUR (fondo indexado),Renta variable global,
+IE00B5BMR087,iShares Core S&P 500 (Acc),EE. UU.,SXR8.DE
+IE00BFMXXD54,Vanguard S&P 500 (Acc),EE. UU.,VUAA.DE
+IE00B53SZB19,iShares NASDAQ 100 (Acc),EE. UU.,SXRV.DE
+IE00B3WJKG14,iShares S&P 500 Information Technology Sector,Sectorial,QDVE.DE
+IE00B1XNHC34,iShares Global Clean Energy,Sectorial,
+IE00B4K48X80,iShares Core MSCI Europe (Acc),Europa,
+IE00B945VV12,Vanguard FTSE Developed Europe (Dist),Europa,VEUR.AS
+IE00B4L5YX21,iShares Core MSCI Japan IMI (Acc),Japón,
+IE00BKM4GZ66,iShares Core MSCI EM IMI (Acc),Emergentes,IS3N.DE
+IE00B0M63177,iShares MSCI EM (Dist),Emergentes,IQQE.DE
+IE00B3VVMM84,Vanguard FTSE Emerging Markets (Dist),Emergentes,VFEM.AS
+IE00BF4RFH31,iShares MSCI World Small Cap (Acc),Small caps,IUSN.DE
+IE00B1FZS350,iShares Developed Markets Property Yield,Inmobiliario (REITs),
+IE00B4WXJJ64,iShares Core Euro Government Bond,Bonos,EUNH.DE
+IE00B1FZS798,iShares USD Treasury Bond 7-10yr,Bonos,IUSM.DE
+IE00BDBRDM35,iShares Core Global Aggregate Bond EUR Hedged (Acc),Bonos,EUNA.AS
+IE00B3F81R35,iShares Core Euro Corporate Bond,Bonos,
+DE000A0S9GB0,Xetra-Gold,Oro,4GLD.DE
+IE00B4ND3602,iShares Physical Gold ETC,Oro,
+LU0290358497,Xtrackers EUR Overnight Rate Swap 1C,Monetario,XEON.DE
+,Índice S&P 500,Índices de referencia,^GSPC
+,Índice NYSE Composite,Índices de referencia,^NYA
+,Índice NASDAQ Composite,Índices de referencia,^IXIC
+,Índice EURO STOXX 50,Índices de referencia,^STOXX50E
+,Índice IBEX 35,Índices de referencia,^IBEX
+,Índice Nikkei 225,Índices de referencia,^N225

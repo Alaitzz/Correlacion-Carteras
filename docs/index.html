@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Diversifica de verdad tu cartera? · Correlación entre fondos</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f6f4;
+    --surface-1: #ffffff;
+    --border: #e3e3e0;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --text-muted: #8a8a8a;
+    --grid: #ececec;
+    --accent: #257de0;
+    --accent-soft: #e8f1fc;
+    --series-1: #257de0;
+    --neutral-mid: #efefef;
+    --warn-bg: #fff6e0;
+    --warn-border: #f2c25a;
+    --div-neg-3: #1b64be; --div-neg-2: #6aabf1; --div-neg-1: #cce3fd;
+    --div-pos-1: #fbd3d3; --div-pos-2: #f28b8b; --div-pos-3: #b8292a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #121212;
+      --surface-1: #191919;
+      --border: #2e2e2e;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --text-muted: #7a7a7a;
+      --grid: #2a2a2a;
+      --accent: #338ced;
+      --accent-soft: #1c2a3b;
+      --series-1: #338ced;
+      --neutral-mid: #383838;
+      --warn-bg: #2f2612;
+      --warn-border: #8a6a1c;
+      --div-neg-3: #519ced; --div-neg-2: #2a5d9c; --div-neg-1: #24364d;
+      --div-pos-1: #4a2626; --div-pos-2: #a23a3b; --div-pos-3: #eb6263;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface-0); color: var(--text-primary);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); margin: 0 0 18px; max-width: 760px; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; margin-bottom: 18px;
+  }
+  .card > .lead { color: var(--text-secondary); margin: 0 0 14px; font-size: 14px; max-width: 780px; }
+  .banner {
+    background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 16px; font-size: 14px;
+  }
+  .meta { color: var(--text-muted); font-size: 13px; margin-bottom: 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  input[type=text], input[type=number], textarea, select {
+    font: inherit; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+  }
+  textarea { width: 100%; min-height: 64px; resize: vertical; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  button {
+    font: inherit; font-size: 14px; cursor: pointer; border-radius: 8px; padding: 7px 12px;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:hover { filter: brightness(0.97); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--border); padding: 6px 11px; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 18px 26px; align-items: flex-end; }
+  .control label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .catalog { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+  .catalog .cat { position: sticky; top: 0; background: var(--surface-0); font-size: 12px; font-weight: 600;
+    color: var(--text-secondary); padding: 5px 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .catalog label.item { display: flex; gap: 10px; align-items: flex-start; padding: 6px 10px; cursor: pointer; border-top: 1px solid var(--grid); }
+  .catalog label.item:hover { background: var(--accent-soft); }
+  .catalog .nm { font-size: 14px; }
+  .catalog .id { font-size: 12px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  th { font-size: 12px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .w-input { width: 72px; text-align: right; }
+  .x { border: 0; background: none; color: var(--text-muted); font-size: 18px; padding: 0 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .k { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+  .tile .v { font-size: 30px; font-weight: 650; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .d { font-size: 13px; color: var(--text-secondary); }
+  .msg { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  .msg.err { color: #c0392b; }
+  .pairs li { margin-bottom: 6px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chart { width: 100%; overflow-x: auto; }
+  .chart svg { display: block; }
+  .chart text { fill: var(--text-secondary); font-size: 12px; font-family: inherit; }
+  .chart text.strong { fill: var(--text-primary); }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-top: 8px; flex-wrap: wrap; }
+  .legend .bar { width: 220px; height: 10px; border-radius: 3px; }
+  #tip {
+    position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; max-width: 320px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none;
+  }
+  #tip b { font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+  .foot { font-size: 13px; color: var(--text-secondary); }
+  .foot p { margin: 0 0 8px; }
+  .empty { color: var(--text-muted); font-size: 14px; padding: 20px 0; }
+  .sr { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>¿Diversifica de verdad tu cartera?</h1>
+  <p class="sub">Elige varios fondos o ETFs por su ISIN y comprueba cuánto se parecen sus movimientos.
+    Si dos fondos están muy correlacionados, tener los dos apenas añade diversificación; la herramienta
+    te sugiere alternativas que se comportan de forma más distinta a lo que ya tienes.</p>
+  <div id="demo-banner" class="banner" hidden><b>Datos simulados.</b> Esta página está mostrando datos de
+    prueba generados al azar, no precios reales. Se sustituirán por datos de Yahoo Finance en cuanto se ejecute
+    la actualización automática (ver README).</div>
+  <div class="meta" id="meta"></div>
+
+  <!-- 1. Selección -->
+  <section class="card">
+    <h2>1 · Elige tus fondos</h2>
+    <p class="lead">Busca por nombre, ISIN o ticker, o pega una lista de ISINs. Indica el peso de cada uno en tu
+      cartera si quieres que las sugerencias tengan en cuenta cuánto tienes en cada fondo.</p>
+    <div class="grid2">
+      <div>
+        <input type="text" id="buscar" placeholder="Buscar: MSCI World, IE00B4L5Y983, S&P…" style="width:100%">
+        <div class="catalog" id="catalogo" role="group" aria-label="Catálogo de fondos"></div>
+        <div style="margin-top:12px">
+          <label for="pegar" style="font-size:13px;color:var(--text-secondary)">Pegar ISINs (separados por comas, espacios o saltos de línea)</label>
+          <textarea id="pegar" placeholder="IE00B4L5Y983, IE00B5BMR087, IE00BKM4GZ66"></textarea>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button class="primary" id="btn-pegar">Añadir ISINs</button>
+          </div>
+          <div class="msg" id="msg-pegar"></div>
+        </div>
+      </div>
+      <div>
+        <div class="toolbar" style="justify-content:space-between">
+          <b>Tu selección</b>
+          <span>
+            <button id="btn-iguales">Pesos iguales</button>
+            <button id="btn-limpiar">Vaciar</button>
+            <button id="btn-enlace" title="Copia un enlace que abre la página con esta misma selección">Copiar enlace</button>
+          </span>
+        </div>
+        <table id="tabla-sel"><thead><tr><th>#</th><th>Fondo</th><th class="num">Peso %</th><th></th></tr></thead><tbody></tbody></table>
+        <div class="msg" id="msg-sel"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Controles -->
+  <section class="card">
+    <div class="controls">
+      <div class="control"><label>Periodo</label>
+        <div class="seg" id="seg-periodo">
+          <button data-v="1">1 año</button><button data-v="3">3 años</button><button data-v="5">5 años</button>
+          <button data-v="10">10 años</button><button data-v="0">Todo</button>
+        </div></div>
+      <div class="control"><label>Rentabilidades</label>
+        <div class="seg" id="seg-freq"><button data-v="W">Semanales</button><button data-v="M">Mensuales</button></div></div>
+      <div class="control"><label for="umbral">Umbral de “redundante”: <b id="umbral-v"></b></label>
+        <input type="range" id="umbral" min="0.7" max="0.98" step="0.01" style="width:200px"></div>
+    </div>
+  </section>
+
+  <div class="tiles" id="tiles"></div>
+
+  <!-- 2. Matriz -->
+  <section class="card">
+    <h2>2 · Matriz de correlaciones</h2>
+    <p class="lead">Cada casilla compara dos fondos: <b>1</b> = se mueven exactamente igual, <b>0</b> = sin relación,
+      <b>−1</b> = en sentido contrario. El orden agrupa los fondos que se parecen. Pasa el ratón por una casilla para ver el detalle.</p>
+    <div class="toolbar"><button id="btn-tabla">Ver como tabla</button></div>
+    <div class="chart" id="heatmap"></div>
+    <div class="legend" id="leyenda"></div>
+    <div id="tabla-matriz" hidden></div>
+  </section>
+
+  <div class="grid2">
+    <!-- 3. Redundantes -->
+    <section class="card">
+      <h2>3 · Pares redundantes</h2>
+      <p class="lead">Fondos de tu selección cuya correlación supera el umbral elegido.</p>
+      <div id="pares"></div>
+    </section>
+    <!-- 4. Dendrograma -->
+    <section class="card">
+      <h2>4 · Grupos que se comportan igual</h2>
+      <p class="lead">Cuanto más a la izquierda se unen dos ramas, más se parecen. Las ramas unidas a la izquierda de la línea discontinua superan el umbral.</p>
+      <div class="chart" id="dendro"></div>
+    </section>
+  </div>
+
+  <!-- 5. Ranking -->
+  <section class="card">
+    <h2>5 · ¿Qué podrías añadir para diversificar?</h2>
+    <p class="lead">Fondos del catálogo que no tienes, ordenados de menor a mayor correlación con <b>tu cartera</b>
+      (usando los pesos que has indicado). Una correlación baja indica que aportan algo distinto; no dice nada de si son buena inversión.</p>
+    <div class="toolbar">
+      <label for="filtro-cat" style="font-size:13px;color:var(--text-secondary)">Categoría</label>
+      <select id="filtro-cat"></select>
+    </div>
+    <div class="chart" id="ranking"></div>
+    <div class="msg" id="msg-ranking"></div>
+  </section>
+
+  <!-- 6. Móvil -->
+  <section class="card">
+    <h2>6 · ¿Se mantiene la correlación en el tiempo?</h2>
+    <p class="lead">Correlación calculada en una ventana que se desplaza. Fíjate en las crisis (2008, 2020, 2022): es cuando más importa
+      que la diversificación funcione y, a menudo, cuando las correlaciones suben.</p>
+    <div class="toolbar">
+      <select id="mov-a" aria-label="Primer activo"></select>
+      <span style="color:var(--text-secondary)">frente a</span>
+      <select id="mov-b" aria-label="Segundo activo"></select>
+      <div class="seg" id="seg-ventana"><button data-v="26">6 meses</button><button data-v="52">1 año</button><button data-v="104">2 años</button></div>
+    </div>
+    <div class="chart" id="movil"></div>
+    <div class="msg" id="msg-movil"></div>
+  </section>
+
+  <section class="card foot">
+    <h2 style="margin-bottom:10px">Cómo se calcula y qué tener en cuenta</h2>
+    <p><b>Datos:</b> precios de cierre ajustados por dividendos de Yahoo Finance, convertidos a <span class="base"></span> y
+      agrupados por semanas (cierre del viernes). Se usan rentabilidades semanales para evitar el desfase horario entre bolsas.</p>
+    <p><b>Correlación:</b> coeficiente de Pearson entre las rentabilidades de cada par, usando solo las fechas en las que existen ambos fondos.
+      Si un fondo es reciente, la comparación abarca menos tiempo (lo verás en el detalle de cada casilla).</p>
+    <p><b>Tu cartera:</b> se calcula como la media ponderada de las rentabilidades de tus fondos, con los pesos indicados y reequilibrio semanal,
+      solo desde la fecha en que existen todos.</p>
+    <p><b>Limitaciones:</b> la correlación pasada no garantiza la futura; dos fondos con correlación baja pueden caer juntos en una crisis.
+      Los índices de referencia son índices de precio (sin dividendos). Esta herramienta es informativa y no constituye asesoramiento financiero.</p>
+    <p>¿Falta un fondo? Añade su ISIN al archivo <code>isins.csv</code> del repositorio y se incluirá en la próxima actualización.</p>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script src="datos.js"></script>
+<script>
+"use strict";
+const D = window.DATOS_CORRELACION;
+const $ = (s) => document.querySelector(s);
+const nf2 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nf0 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
+const fmt = (r) => (r == null || isNaN(r)) ? "—" : nf2.format(r).replace("-", "−");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const SVGNS = "http://www.w3.org/2000/svg";
+
+if (!D) {
+  document.querySelector("main").innerHTML = "<h1>Faltan los datos</h1><p>No se encuentra <code>datos.js</code>. Ejecuta <code>Rscript R/actualizar_datos.R</code>.</p>";
+  throw new Error("Sin datos");
+}
+
+const ACT = D.activos;
+const BYID = Object.fromEntries(ACT.map((a) => [a.id, a]));
+const FECHAS = D.semanas.map((s) => new Date(s + "T00:00:00Z"));
+const PORT = "__cartera__";
+
+// ---------- Estado ----------
+const DEFECTO = ["IE00B4L5Y983", "IE00B5BMR087", "^NYA", "IE00B53SZB19", "IE00BKM4GZ66", "IE00B4WXJJ64"];
+const st = { sel: [], pesos: {}, anos: 5, freq: "W", umbral: 0.9, cat: "Todas", movA: null, movB: null, ventana: 52, tabla: false };
+
+function leerHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("sel")) {
+    const ids = h.get("sel").split(",").filter((id) => BYID[id]);
+    const ws = (h.get("w") || "").split(",").map(Number);
+    st.sel = ids; ids.forEach((id, i) => (st.pesos[id] = isFinite(ws[i]) && ws[i] > 0 ? ws[i] : 1));
+  }
+  if (h.get("p") !== null && ["0", "1", "3", "5", "10"].includes(h.get("p"))) st.anos = +h.get("p");
+  if (h.get("f") === "M") st.freq = "M";
+  if (h.get("u") && +h.get("u") >= 0.7 && +h.get("u") <= 0.98) st.umbral = +h.get("u");
+}
+function escribirHash() {
+  const p = new URLSearchParams({ sel: st.sel.join(","), w: st.sel.map((id) => st.pesos[id]).join(","), p: st.anos, f: st.freq, u: st.umbral });
+  history.replaceState(null, "", "#" + p.toString());
+}
+
+// ---------- Cálculo ----------
+function indices() {
+  // Índices de las fechas a usar según frecuencia y periodo
+  let idx = [];
+  if (st.freq === "W") idx = FECHAS.map((_, i) => i);
+  else for (let i = 0; i < FECHAS.length; i++) {
+    if (i === FECHAS.length - 1 || FECHAS[i].getUTCMonth() !== FECHAS[i + 1].getUTCMonth()) idx.push(i);
+  }
+  if (st.anos > 0) {
+    const fin = FECHAS[FECHAS.length - 1];
+    const ini = new Date(Date.UTC(fin.getUTCFullYear() - st.anos, fin.getUTCMonth(), fin.getUTCDate()));
+    const k = idx.findIndex((i) => FECHAS[i] >= ini);
+    idx = idx.slice(Math.max(0, k - 1));
+  }
+  return idx;
+}
+function rentabilidades(precios, idx) {
+  const r = new Float64Array(idx.length - 1);
+  for (let k = 1; k < idx.length; k++) {
+    const a = precios[idx[k - 1]], b = precios[idx[k]];
+    r[k - 1] = a != null && b != null && a > 0 ? b / a - 1 : NaN;
+  }
+  return r;
+}
+function minObs() { return st.freq === "W" ? 26 : 12; }
+function corr(x, y, desde = 0, hasta = x.length) {
+  let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+  for (let i = desde; i < hasta; i++) {
+    const a = x[i], b = y[i];
+    if (a !== a || b !== b) continue; // NaN
+    n++; sx += a; sy += b; sxx += a * a; syy += b * b; sxy += a * b;
+  }
+  if (n < 3) return { r: null, n };
+  const cov = sxy - (sx * sy) / n, vx = sxx - (sx * sx) / n, vy = syy - (sy * sy) / n;
+  if (vx <= 0 || vy <= 0) return { r: null, n };
+  return { r: Math.max(-1, Math.min(1, cov / Math.sqrt(vx * vy))), n };
+}
+function volAnual(x) {
+  let n = 0, s = 0, ss = 0;
+  for (const v of x) if (v === v) { n++; s += v; ss += v * v; }
+  if (n < 3) return null;
+  const sd = Math.sqrt((ss - (s * s) / n) / (n - 1));
+  return sd * Math.sqrt(st.freq === "W" ? 52 : 12);
+}
+function pesosNorm() {
+  const tot = st.sel.reduce((s, id) => s + (st.pesos[id] || 0), 0);
+  return Object.fromEntries(st.sel.map((id) => [id, tot > 0 ? (st.pesos[id] || 0) / tot : 1 / st.sel.length]));
+}
+function serieCartera(R) {
+  const w = pesosNorm();
+  const len = R[st.sel[0]].length;
+  const out = new Float64Array(len);
+  for (let k = 0; k < len; k++) {
+    let s = 0, ok = true;
+    for (const id of st.sel) { const v = R[id][k]; if (v !== v) { ok = false; break; } s += w[id] * v; }
+    out[k] = ok ? s : NaN;
+  }
+  return out;
+}
+// Agrupamiento jerárquico (enlace medio) con distancia 1 - r
+function cluster(ids, M) {
+  let nodos = ids.map((id, i) => ({ hojas: [i], alt: 0, id: i }));
+  const d = (A, B) => { let s = 0, c = 0; for (const i of A.hojas) for (const j of B.hojas) { const r = M[i][j].r; s += r == null ? 1 : 1 - r; c++; } return s / c; };
+  const uniones = [];
+  while (nodos.length > 1) {
+    let best = [0, 1, Infinity];
+    for (let i = 0; i < nodos.length; i++) for (let j = i + 1; j < nodos.length; j++) {
+      const v = d(nodos[i], nodos[j]); if (v < best[2]) best = [i, j, v];
+    }
+    const [i, j, v] = best;
+    const nuevo = { hojas: nodos[i].hojas.concat(nodos[j].hojas), alt: v, izq: nodos[i], der: nodos[j] };
+    uniones.push(nuevo);
+    nodos = nodos.filter((_, k) => k !== i && k !== j).concat([nuevo]);
+  }
+  return nodos[0];
+}
+
+let CALC = null;
+function calcular() {
+  const idx = indices();
+  const R = {};
+  for (const a of ACT) R[a.id] = rentabilidades(a.precios, idx);
+  const ids = st.sel.slice();
+  const M = ids.map((a) => ids.map((b) => (a === b ? { r: 1, n: R[a].filter((v) => v === v).length } : null)));
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const c = corr(R[ids[i]], R[ids[j]]);
+    if (c.n < minObs()) c.r = null;
+    M[i][j] = M[j][i] = c;
+  }
+  let orden = ids.map((_, i) => i), arbol = null;
+  if (ids.length >= 2) { arbol = cluster(ids, M); orden = arbol.hojas; }
+  let cartera = null, carteraDesde = null;
+  if (ids.length >= 1) {
+    cartera = serieCartera(R);
+    const k = cartera.findIndex((v) => v === v);
+    carteraDesde = k >= 0 ? FECHAS[idx[k]] : null;
+  }
+  CALC = { idx, R, ids, M, orden, arbol, cartera, carteraDesde };
+}
+
+// ---------- Colores ----------
+function hex2rgb(h) { h = h.replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+function mezcla(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",") + ")"; }
+function colorCorr(r) {
+  if (r == null) return css("--surface-0");
+  const neg = [css("--neutral-mid"), css("--div-neg-1"), css("--div-neg-2"), css("--div-neg-3")];
+  const pos = [css("--neutral-mid"), css("--div-pos-1"), css("--div-pos-2"), css("--div-pos-3")];
+  const arr = r >= 0 ? pos : neg, x = Math.abs(r) * 3, i = Math.min(2, Math.floor(x));
+  return mezcla(arr[i], arr[i + 1], x - i);
+}
+function tintaSobre(r) { return r != null && Math.abs(r) > 0.62 ? "#ffffff" : css("--text-primary"); }
+function interp(r) {
+  if (r == null) return "datos insuficientes";
+  if (r >= 0.9) return "prácticamente se mueven igual";
+  if (r >= 0.7) return "muy relacionados";
+  if (r >= 0.4) return "relación moderada";
+  if (r >= 0.1) return "relación baja";
+  if (r > -0.1) return "sin relación apreciable";
+  return "tienden a moverse en sentido contrario";
+}
+
+// ---------- Utilidades SVG / tooltip ----------
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = $("#tip");
+function mostrarTip(html, ev) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function ocultarTip() { tip.style.display = "none"; }
+const corto = (s, n = 34) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+const nombre = (id) => (id === PORT ? "Tu cartera" : BYID[id].nombre);
+const fechaTxt = (d) => d ? d.toLocaleDateString("es-ES", { month: "short", year: "numeric", timeZone: "UTC" }) : "—";
+const obsTxt = (n) => nf0.format(n) + (st.freq === "W" ? " semanas" : " meses");
+
+// ---------- Render: selección ----------
+function renderCatalogo() {
+  const q = $("#buscar").value.trim().toLowerCase();
+  const cont = $("#catalogo"); cont.innerHTML = "";
+  const cats = [...new Set(ACT.map((a) => a.categoria))];
+  let total = 0;
+  for (const c of cats) {
+    const items = ACT.filter((a) => a.categoria === c && (!q || (a.nombre + " " + a.isin + " " + a.ticker).toLowerCase().includes(q)));
+    if (!items.length) continue;
+    const h = document.createElement("div"); h.className = "cat"; h.textContent = c; cont.appendChild(h);
+    for (const a of items) {
+      total++;
+      const l = document.createElement("label"); l.className = "item";
+      l.innerHTML = `<input type="checkbox" ${st.sel.includes(a.id) ? "checked" : ""}>
+        <span><span class="nm">${esc(a.nombre)}</span><br><span class="id">${esc(a.isin || "índice")} · ${esc(a.ticker)} · desde ${a.inicio.slice(0, 4)}</span></span>`;
+      l.querySelector("input").addEventListener("change", (e) => { e.target.checked ? añadir(a.id) : quitar(a.id); });
+      cont.appendChild(l);
+    }
+  }
+  if (!total) cont.innerHTML = `<div class="empty" style="padding:14px">Ningún fondo del catálogo coincide con «${esc(q)}».</div>`;
+}
+function renderSeleccion() {
+  const tb = $("#tabla-sel tbody"); tb.innerHTML = "";
+  const w = pesosNorm();
+  st.sel.forEach((id, i) => {
+    const a = BYID[id];
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${i + 1}</td><td>${esc(a.nombre)}<div class="id" style="font-size:12px;color:var(--text-muted)">${esc(a.isin || a.ticker)}</div></td>
+      <td class="num"><input class="w-input" type="number" min="0" step="1" value="${+(w[id] * 100).toFixed(1)}" aria-label="Peso de ${esc(a.nombre)}"></td>
+      <td><button class="x" title="Quitar" aria-label="Quitar ${esc(a.nombre)}">×</button></td>`;
+    tr.querySelector("input").addEventListener("change", (e) => { st.pesos[id] = Math.max(0, +e.target.value || 0); actualizar(false); });
+    tr.querySelector("button").addEventListener("click", () => quitar(id));
+    tb.appendChild(tr);
+  });
+  const suma = st.sel.reduce((s, id) => s + (st.pesos[id] || 0), 0);
+  $("#msg-sel").textContent = !st.sel.length ? "Aún no has elegido ningún fondo." :
+    st.sel.length < 2 ? "Elige al menos dos fondos para ver correlaciones." :
+    (Math.abs(suma - 100) > 0.5 && st.sel.some((id) => st.pesos[id] !== st.pesos[st.sel[0]]) ? "Los pesos se reescalan automáticamente para que sumen 100 %." : "");
+}
+function añadir(id) {
+  if (st.sel.includes(id)) return;
+  // nuevo fondo: peso igual a la media actual
+  const media = st.sel.length ? st.sel.reduce((s, x) => s + st.pesos[x], 0) / st.sel.length : 100;
+  st.sel.push(id); st.pesos[id] = media || 1; actualizar(true);
+}
+function quitar(id) { st.sel = st.sel.filter((x) => x !== id); delete st.pesos[id]; actualizar(true); }
+
+// ---------- Render: resultados ----------
+function renderTiles() {
+  const { ids, M, carteraDesde } = CALC, cont = $("#tiles");
+  if (ids.length < 2) { cont.innerHTML = ""; return; }
+  let s = 0, c = 0, red = 0;
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const r = M[i][j].r; if (r == null) continue; s += r; c++; if (r >= st.umbral) red++;
+  }
+  const media = c ? s / c : null;
+  cont.innerHTML = `
+    <div class="tile"><div class="k">Correlación media</div><div class="v">${fmt(media)}</div><div class="d">entre los ${ids.length} fondos elegidos · ${interp(media)}</div></div>
+    <div class="tile"><div class="k">Pares redundantes</div><div class="v">${red}</div><div class="d">de ${c} pares, con correlación ≥ ${fmt(st.umbral)}</div></div>
+    <div class="tile"><div class="k">Periodo analizado</div><div class="v" style="font-size:22px">${fechaTxt(FECHAS[CALC.idx[0]])} – ${fechaTxt(FECHAS[CALC.idx[CALC.idx.length - 1]])}</div>
+      <div class="d">${carteraDesde && carteraDesde > FECHAS[CALC.idx[1]] ? "tu cartera completa existe desde " + fechaTxt(carteraDesde) : "rentabilidades " + (st.freq === "W" ? "semanales" : "mensuales") + " en " + esc(D.moneda_base)}</div></div>`;
+}
+
+function renderHeatmap() {
+  const cont = $("#heatmap"); cont.innerHTML = ""; $("#leyenda").innerHTML = "";
+  const { ids, M, orden } = CALC;
+  if (ids.length < 2) { cont.innerHTML = '<div class="empty">Elige al menos dos fondos.</div>'; return; }
+  const n = ids.length;
+  const cell = Math.max(30, Math.min(56, Math.floor(560 / n)));
+  const labW = 270, top = 26, W = labW + n * cell + 4, H = top + n * cell + 4;
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Matriz de correlaciones" }, cont);
+  orden.forEach((oi, col) => {
+    el("text", { x: labW + col * cell + cell / 2, y: top - 9, "text-anchor": "middle" }, svg).textContent = oi + 1;
+  });
+  orden.forEach((oi, row) => {
+    const t = el("text", { x: labW - 10, y: top + row * cell + cell / 2 + 4, "text-anchor": "end", class: "strong" }, svg);
+    t.textContent = `${corto(BYID[ids[oi]].nombre)}  ${oi + 1}`;
+    orden.forEach((oj, col) => {
+      const c = M[oi][oj], x = labW + col * cell, y = top + row * cell;
+      const g = el("g", {}, svg);
+      el("rect", { x: x + 1, y: y + 1, width: cell - 2, height: cell - 2, rx: 4, fill: colorCorr(c.r) }, g);
+      if (cell >= 34 || oi === oj) {
+        const tx = el("text", { x: x + cell / 2, y: y + cell / 2 + 4, "text-anchor": "middle", style: `fill:${tintaSobre(c.r)};font-size:${cell >= 44 ? 12 : 11}px;font-variant-numeric:tabular-nums` }, g);
+        tx.textContent = oi === oj ? "1" : (c.r == null ? "·" : fmt(c.r));
+      }
+      // zona de hover más grande que la marca
+      const hit = el("rect", { x, y, width: cell, height: cell, fill: "transparent" }, g);
+      hit.addEventListener("mousemove", (ev) => {
+        const a = BYID[ids[oi]], b = BYID[ids[oj]];
+        mostrarTip(oi === oj ? `<b>${esc(a.nombre)}</b>` :
+          `<div>${esc(a.nombre)}</div><div style="color:var(--text-secondary)">frente a</div><div>${esc(b.nombre)}</div>
+           <div style="margin-top:6px">Correlación: <b>${fmt(c.r)}</b> · ${interp(c.r)}</div>
+           <div style="color:var(--text-secondary)">${obsTxt(c.n)} en común</div>`, ev);
+      });
+      hit.addEventListener("mouseleave", ocultarTip);
+    });
+  });
+  // leyenda
+  const stops = [-1, -0.5, 0, 0.5, 1].map((v) => `${colorCorr(v)} ${(v + 1) * 50}%`).join(",");
+  $("#leyenda").innerHTML = `<span>−1 opuestos</span><span class="bar" style="background:linear-gradient(90deg,${stops})"></span><span>+1 idénticos</span>
+    <span style="margin-left:10px">· = datos en común insuficientes</span>`;
+  // tabla accesible
+  const tm = $("#tabla-matriz");
+  tm.innerHTML = `<table><thead><tr><th>Fondo</th>${orden.map((o) => `<th class="num">${o + 1}</th>`).join("")}</tr></thead><tbody>${
+    orden.map((oi) => `<tr><td>${oi + 1}. ${esc(BYID[ids[oi]].nombre)}</td>${orden.map((oj) => `<td class="num">${fmt(M[oi][oj].r)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  tm.hidden = !st.tabla; cont.hidden = st.tabla;
+  $("#btn-tabla").textContent = st.tabla ? "Ver como gráfico" : "Ver como tabla";
+}
+
+function renderPares() {
+  const { ids, M } = CALC, cont = $("#pares");
+  if (ids.length < 2) { cont.innerHTML = '<div class="empty">Elige al menos dos fondos.</div>'; return; }
+  const pares = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (M[i][j].r != null) pares.push([i, j, M[i][j].r]);
+  pares.sort((a, b) => b[2] - a[2]);
+  const red = pares.filter((p) => p[2] >= st.umbral);
+  const pill = (r) => `<span class="pill" style="background:${colorCorr(r)};color:${tintaSobre(r)}">${fmt(r)}</span>`;
+  if (!red.length) {
+    const top = pares[0];
+    cont.innerHTML = `<p>Ningún par supera ${fmt(st.umbral)}. 👍 Tus fondos no se solapan en exceso.</p>` +
+      (top ? `<p class="msg">El par más parecido es ${esc(BYID[ids[top[0]]].nombre)} y ${esc(BYID[ids[top[1]]].nombre)} ${pill(top[2])}.</p>` : "");
+    return;
+  }
+  cont.innerHTML = `<ul class="pairs">${red.map(([i, j, r]) =>
+    `<li>${pill(r)} <b>${esc(BYID[ids[i]].nombre)}</b> y <b>${esc(BYID[ids[j]].nombre)}</b> — ${interp(r)}.</li>`).join("")}</ul>
+    <p class="msg">Si dos fondos están en esta lista, mantener los dos apenas diversifica: en la práctica es como tener más peso en lo mismo.
+    Puede tener sentido quedarte con el más barato (menor TER) o el que mejor encaje fiscalmente.</p>`;
+}
+
+function renderDendro() {
+  const cont = $("#dendro"); cont.innerHTML = "";
+  const { ids, arbol } = CALC;
+  if (!arbol) { cont.innerHTML = '<div class="empty">Elige al menos dos fondos.</div>'; return; }
+  const n = ids.length, fila = 26, labW = 210, plotW = 260, top = 10, H = top + n * fila + 34, W = labW + plotW + 20;
+  const maxD = Math.max(0.5, arbol.alt * 1.05);
+  const X = (d) => labW + (d / maxD) * plotW;
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Dendrograma de fondos" }, cont);
+  const pos = {}; arbol.hojas.forEach((h, k) => (pos[h] = top + k * fila + fila / 2));
+  // ejes
+  for (const r of [1, 0.75, 0.5, 0.25, 0, -0.25, -0.5]) {
+    const d = 1 - r; if (d > maxD) continue;
+    el("line", { x1: X(d), x2: X(d), y1: top, y2: top + n * fila, stroke: css("--grid") }, svg);
+    el("text", { x: X(d), y: top + n * fila + 16, "text-anchor": "middle" }, svg).textContent = fmt(r).replace(",00", "");
+  }
+  el("text", { x: labW + plotW / 2, y: top + n * fila + 31, "text-anchor": "middle" }, svg).textContent = "correlación media al unirse";
+  const lc = css("--text-secondary");
+  function dibuja(nodo) {
+    if (!nodo.izq) return { y: pos[nodo.hojas[0]], x: X(0) };
+    const a = dibuja(nodo.izq), b = dibuja(nodo.der), x = X(nodo.alt);
+    el("path", { d: `M${a.x},${a.y}H${x}V${b.y}H${b.x}`, fill: "none", stroke: lc, "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+    return { x, y: (a.y + b.y) / 2 };
+  }
+  dibuja(arbol);
+  arbol.hojas.forEach((h) => {
+    el("text", { x: labW - 8, y: pos[h] + 4, "text-anchor": "end", class: "strong" }, svg).textContent = `${corto(BYID[ids[h]].nombre, 28)}  ${h + 1}`;
+  });
+  const xu = X(1 - st.umbral);
+  el("line", { x1: xu, x2: xu, y1: top - 4, y2: top + n * fila, stroke: css("--div-pos-3"), "stroke-width": 1.5, "stroke-dasharray": "4 4" }, svg);
+}
+
+function renderRanking() {
+  const cont = $("#ranking"); cont.innerHTML = ""; $("#msg-ranking").textContent = "";
+  const { ids, R, cartera } = CALC;
+  if (!ids.length) { cont.innerHTML = '<div class="empty">Elige al menos un fondo para ver sugerencias.</div>'; return; }
+  const filas = [];
+  for (const a of ACT) {
+    if (ids.includes(a.id)) continue;
+    if (st.cat !== "Todas" && a.categoria !== st.cat) continue;
+    const c = corr(R[a.id], cartera);
+    if (c.n < minObs()) continue;
+    let max = { r: -2, id: null };
+    for (const id of ids) { const m = corr(R[a.id], R[id]); if (m.n >= minObs() && m.r > max.r) max = { r: m.r, id }; }
+    filas.push({ a, r: c.r, n: c.n, vol: volAnual(R[a.id]), max });
+  }
+  filas.sort((x, y) => x.r - y.r);
+  if (!filas.length) { cont.innerHTML = '<div class="empty">No hay fondos con datos suficientes en este periodo y categoría.</div>'; return; }
+  const mostrar = filas.slice(0, 15);
+  const fila = 30, labW = 300, plotW = 380, valW = 150, top = 24, H = top + mostrar.length * fila + 8, W = labW + plotW + valW;
+  const X = (r) => labW + ((r + 1) / 2) * plotW;
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Ranking de fondos por correlación con tu cartera" }, cont);
+  for (const t of [-1, -0.5, 0, 0.5, 1]) {
+    el("line", { x1: X(t), x2: X(t), y1: top - 4, y2: H - 6, stroke: t === 0 ? css("--text-muted") : css("--grid"), "stroke-width": t === 0 ? 1 : 1 }, svg);
+    el("text", { x: X(t), y: 14, "text-anchor": "middle" }, svg).textContent = fmt(t).replace(",00", "");
+  }
+  el("text", { x: labW + plotW + 12, y: 14 }, svg).textContent = "volatilidad anual";
+  mostrar.forEach((f, k) => {
+    const y = top + k * fila, g = el("g", {}, svg);
+    el("text", { x: labW - 10, y: y + fila / 2 + 4, "text-anchor": "end", class: "strong" }, g).textContent = corto(f.a.nombre, 40);
+    const x0 = X(0), x1 = X(f.r), bh = 14, by = y + (fila - bh) / 2;
+    const w = Math.max(2, Math.abs(x1 - x0));
+    // barra con extremo de datos redondeado, anclada en el 0
+    const xa = Math.min(x0, x1), r = Math.min(4, w / 2);
+    const d = f.r >= 0
+      ? `M${xa},${by}H${xa + w - r}Q${xa + w},${by} ${xa + w},${by + r}V${by + bh - r}Q${xa + w},${by + bh} ${xa + w - r},${by + bh}H${xa}Z`
+      : `M${xa + w},${by}H${xa + r}Q${xa},${by} ${xa},${by + r}V${by + bh - r}Q${xa},${by + bh} ${xa + r},${by + bh}H${xa + w}Z`;
+    el("path", { d, fill: colorCorr(f.r) }, g);
+    el("text", { x: f.r >= 0 ? x1 + 6 : x1 - 6, y: y + fila / 2 + 4, "text-anchor": f.r >= 0 ? "start" : "end", class: "strong", style: "font-variant-numeric:tabular-nums" }, g).textContent = fmt(f.r);
+    el("text", { x: labW + plotW + 12, y: y + fila / 2 + 4, style: "font-variant-numeric:tabular-nums" }, g).textContent = f.vol == null ? "—" : nf0.format(f.vol * 100) + " %";
+    const hit = el("rect", { x: 0, y, width: W, height: fila, fill: "transparent" }, g);
+    hit.addEventListener("mousemove", (ev) => mostrarTip(
+      `<b>${esc(f.a.nombre)}</b><div style="color:var(--text-secondary)">${esc(f.a.isin || f.a.ticker)} · ${esc(f.a.categoria)}</div>
+       <div style="margin-top:6px">Correlación con tu cartera: <b>${fmt(f.r)}</b> (${interp(f.r)})</div>
+       ${f.max.id ? `<div>Más parecido a: ${esc(BYID[f.max.id].nombre)} (<b>${fmt(f.max.r)}</b>)</div>` : ""}
+       <div>Volatilidad anual: <b>${f.vol == null ? "—" : nf0.format(f.vol * 100) + " %"}</b></div>
+       <div style="color:var(--text-secondary)">${obsTxt(f.n)} en común</div>`, ev));
+    hit.addEventListener("mouseleave", ocultarTip);
+    hit.addEventListener("click", () => añadir(f.a.id));
+    hit.style.cursor = "pointer";
+  });
+  $("#msg-ranking").textContent = `Se muestran ${mostrar.length} de ${filas.length} fondos. Haz clic en uno para añadirlo a tu selección. ` +
+    "Ojo: los fondos monetarios y de bonos cortos tienen correlación baja pero también muy poca rentabilidad esperada; compara con la volatilidad.";
+}
+
+function opcionesMovil() {
+  const opts = [];
+  if (st.sel.length >= 2) opts.push([PORT, "Tu cartera"]);
+  st.sel.forEach((id) => opts.push([id, BYID[id].nombre]));
+  ACT.filter((a) => !st.sel.includes(a.id)).forEach((a) => opts.push([a.id, a.nombre + " (no seleccionado)"]));
+  const valid = new Set(opts.map((o) => o[0]));
+  if (!valid.has(st.movA)) st.movA = st.sel[0] || ACT[0].id;
+  if (!valid.has(st.movB) || st.movB === st.movA) st.movB = st.sel.find((id) => id !== st.movA) || ACT.find((a) => a.id !== st.movA).id;
+  for (const [sel, v] of [["#mov-a", st.movA], ["#mov-b", st.movB]]) {
+    $(sel).innerHTML = opts.map(([id, t]) => `<option value="${esc(id)}" ${id === v ? "selected" : ""}>${esc(corto(t, 60))}</option>`).join("");
+  }
+}
+
+function renderMovil() {
+  const cont = $("#movil"); cont.innerHTML = ""; $("#msg-movil").textContent = "";
+  opcionesMovil();
+  // Siempre semanal y con todo el histórico, para ver el comportamiento en crisis pasadas
+  const idx = FECHAS.map((_, i) => i);
+  const serie = (id) => {
+    if (id !== PORT) return rentabilidades(BYID[id].precios, idx);
+    const Rs = Object.fromEntries(st.sel.map((s) => [s, rentabilidades(BYID[s].precios, idx)]));
+    return serieCartera(Rs);
+  };
+  const x = serie(st.movA), y = serie(st.movB), win = st.ventana;
+  const pts = [];
+  for (let k = win - 1; k < x.length; k++) {
+    const c = corr(x, y, k - win + 1, k + 1);
+    if (c.n >= win * 0.8 && c.r != null) pts.push({ t: FECHAS[idx[k + 1]], r: c.r });
+  }
+  if (pts.length < 2) { cont.innerHTML = '<div class="empty">No hay suficiente historia común entre estos dos para esta ventana.</div>'; return; }
+  const W = Math.max(640, Math.min(1060, cont.clientWidth || 1060)), H = 300, m = { l: 44, r: 16, t: 14, b: 30 };
+  const t0 = pts[0].t.getTime(), t1 = pts[pts.length - 1].t.getTime();
+  const X = (t) => m.l + ((t - t0) / (t1 - t0)) * (W - m.l - m.r);
+  const Y = (r) => m.t + ((1 - r) / 2) * (H - m.t - m.b);
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Correlación móvil" }, cont);
+  for (const r of [-1, -0.5, 0, 0.5, 1]) {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(r), y2: Y(r), stroke: r === 0 ? css("--text-muted") : css("--grid") }, svg);
+    el("text", { x: m.l - 8, y: Y(r) + 4, "text-anchor": "end" }, svg).textContent = fmt(r).replace(",00", "");
+  }
+  const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear(), paso = Math.ceil((y1 - y0 + 1) / 10);
+  for (let a = y0 + 1; a <= y1; a += paso) {
+    const xt = X(Date.UTC(a, 0, 1)); if (xt < m.l || xt > W - m.r) continue;
+    el("line", { x1: xt, x2: xt, y1: H - m.b, y2: H - m.b + 4, stroke: css("--text-muted") }, svg);
+    el("text", { x: xt, y: H - 10, "text-anchor": "middle" }, svg).textContent = a;
+  }
+  // umbral
+  el("line", { x1: m.l, x2: W - m.r, y1: Y(st.umbral), y2: Y(st.umbral), stroke: css("--div-pos-3"), "stroke-dasharray": "4 4", "stroke-width": 1.5 }, svg);
+  el("text", { x: W - m.r - 4, y: Y(st.umbral) - 6, "text-anchor": "end" }, svg).textContent = "umbral " + fmt(st.umbral);
+  // línea (cortada donde falten datos)
+  let d = "", prev = null;
+  for (const p of pts) {
+    const salto = prev && p.t - prev.t > 1000 * 86400 * 21;
+    d += (d === "" || salto ? "M" : "L") + X(p.t).toFixed(1) + "," + Y(p.r).toFixed(1);
+    prev = p;
+  }
+  el("path", { d, fill: "none", stroke: css("--series-1"), "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  // capa de hover con cruz
+  const cruz = el("line", { y1: m.t, y2: H - m.b, stroke: css("--text-muted"), visibility: "hidden" }, svg);
+  const punto = el("circle", { r: 4.5, fill: css("--series-1"), stroke: css("--surface-1"), "stroke-width": 2, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: m.l, y: 0, width: W - m.l - m.r, height: H, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", (ev) => {
+    const bb = svg.getBoundingClientRect(), sx = ((ev.clientX - bb.left) / bb.width) * W;
+    const t = t0 + ((sx - m.l) / (W - m.l - m.r)) * (t1 - t0);
+    let lo = 0, hi = pts.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].t.getTime() < t) lo = mid; else hi = mid; }
+    const p = Math.abs(pts[lo].t - t) < Math.abs(pts[hi].t - t) ? pts[lo] : pts[hi];
+    cruz.setAttribute("x1", X(p.t)); cruz.setAttribute("x2", X(p.t)); cruz.setAttribute("visibility", "visible");
+    punto.setAttribute("cx", X(p.t)); punto.setAttribute("cy", Y(p.r)); punto.setAttribute("visibility", "visible");
+    mostrarTip(`<div style="color:var(--text-secondary)">${p.t.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</div>
+      Correlación (${win === 26 ? "últimos 6 meses" : win === 52 ? "último año" : "últimos 2 años"}): <b>${fmt(p.r)}</b>`, ev);
+  });
+  hit.addEventListener("mouseleave", () => { ocultarTip(); cruz.setAttribute("visibility", "hidden"); punto.setAttribute("visibility", "hidden"); });
+  const rs = pts.map((p) => p.r);
+  $("#msg-movil").textContent = `${nombre(st.movA)} frente a ${nombre(st.movB)}: entre ${fmt(Math.min(...rs))} y ${fmt(Math.max(...rs))}, ` +
+    `última ${fmt(rs[rs.length - 1])}. Se usa siempre todo el histórico semanal disponible.`;
+}
+
+// ---------- Orquestación ----------
+function actualizar(cambioSel) {
+  calcular();
+  if (cambioSel) renderCatalogo();
+  renderSeleccion(); renderTiles(); renderHeatmap(); renderPares(); renderDendro(); renderRanking(); renderMovil();
+  escribirHash();
+}
+function segmentado(sel, get, set) {
+  const pintar = () => document.querySelectorAll(sel + " button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(get()))));
+  document.querySelectorAll(sel + " button").forEach((b) => b.addEventListener("click", () => { set(b.dataset.v); pintar(); actualizar(false); }));
+  pintar();
+}
+
+function init() {
+  leerHash();
+  if (!st.sel.length) { st.sel = DEFECTO.filter((id) => BYID[id]); if (st.sel.length < 2) st.sel = ACT.slice(0, 4).map((a) => a.id); st.sel.forEach((id) => (st.pesos[id] = 1)); }
+  $("#demo-banner").hidden = !D.demo;
+  document.querySelectorAll(".base").forEach((e) => (e.textContent = D.moneda_base));
+  $("#meta").textContent = `${ACT.length} fondos e índices en el catálogo · datos semanales en ${D.moneda_base} hasta ${fechaTxt(FECHAS[FECHAS.length - 1])} · actualizado el ${D.generado}` +
+    (D.fallos && D.fallos.length ? ` · ${D.fallos.length} ISIN(s) del catálogo no se pudieron descargar: ${D.fallos.map((f) => f.isin || f.nombre).join(", ")}` : "");
+  $("#buscar").addEventListener("input", renderCatalogo);
+  $("#btn-pegar").addEventListener("click", () => {
+    const toks = $("#pegar").value.toUpperCase().split(/[\s,;]+/).filter(Boolean);
+    const ok = [], no = [];
+    for (const t of toks) {
+      const a = ACT.find((x) => x.isin.toUpperCase() === t || x.id.toUpperCase() === t || (x.ticker || "").toUpperCase() === t);
+      if (a) { if (!st.sel.includes(a.id)) { ok.push(a.id); } } else no.push(t);
+    }
+    ok.forEach((id) => añadir(id));
+    const m = $("#msg-pegar");
+    m.className = "msg" + (no.length ? " err" : "");
+    m.textContent = (ok.length ? `Añadidos ${ok.length}. ` : "") +
+      (no.length ? `No están en el catálogo: ${no.join(", ")}. Añádelos a isins.csv en el repositorio y estarán disponibles tras la próxima actualización.` : "");
+    if (!no.length) $("#pegar").value = "";
+  });
+  $("#btn-iguales").addEventListener("click", () => { st.sel.forEach((id) => (st.pesos[id] = 1)); actualizar(false); });
+  $("#btn-limpiar").addEventListener("click", () => { st.sel = []; st.pesos = {}; actualizar(true); });
+  $("#btn-enlace").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(location.href); $("#btn-enlace").textContent = "¡Copiado!"; }
+    catch (e) { $("#btn-enlace").textContent = "Copia la URL de la barra"; }
+    setTimeout(() => ($("#btn-enlace").textContent = "Copiar enlace"), 1800);
+  });
+  $("#btn-tabla").addEventListener("click", () => { st.tabla = !st.tabla; renderHeatmap(); });
+  const u = $("#umbral"); u.value = st.umbral; $("#umbral-v").textContent = fmt(st.umbral);
+  u.addEventListener("input", () => { st.umbral = +u.value; $("#umbral-v").textContent = fmt(st.umbral); actualizar(false); });
+  segmentado("#seg-periodo", () => st.anos, (v) => (st.anos = +v));
+  segmentado("#seg-freq", () => st.freq, (v) => (st.freq = v));
+  segmentado("#seg-ventana", () => st.ventana, (v) => (st.ventana = +v));
+  const cats = ["Todas", ...new Set(ACT.map((a) => a.categoria))];
+  $("#filtro-cat").innerHTML = cats.map((c) => `<option>${esc(c)}</option>`).join("");
+  $("#filtro-cat").addEventListener("change", (e) => { st.cat = e.target.value; renderRanking(); });
+  $("#mov-a").addEventListener("change", (e) => { st.movA = e.target.value; renderMovil(); });
+  $("#mov-b").addEventListener("change", (e) => { st.movB = e.target.value; renderMovil(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => actualizar(false));
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderMovil, 150); });
+  actualizar(true);
+}
+init();
+</script>
+</body>
+</html>
