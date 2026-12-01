@@ -55,6 +55,7 @@ jobs:
             echo "Sin cambios en los datos."
           else
             git commit -m "Actualizar datos ($(date -u +%Y-%m-%d))"
+            git pull --rebase -X theirs origin main
             git push
           fi
 
