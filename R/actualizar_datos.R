@@ -64,9 +64,10 @@ UA <- paste("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
 # responde 401/403/429, sobre todo a servidores como los de GitHub Actions.
 SESION <- new.env()
 SESION$avisos <- 0
+SESION$fallos_seguidos <- 0
 
 nuevo_handle <- function() {
-  h <- new_handle(useragent = UA, timeout = 30, followlocation = TRUE,
+  h <- new_handle(useragent = UA, timeout = 20, connecttimeout = 10, followlocation = TRUE,
                   cookiefile = "")  # activa el almacén de cookies en memoria
   handle_setheaders(h, "Accept" = "application/json,text/html,*/*",
                     "Accept-Language" = "en-US,en;q=0.9")
@@ -94,7 +95,9 @@ abrir_sesion <- function() {
   msg("Sesión Yahoo", if (is.na(crumb)) "SIN crumb (se intenta igualmente)" else "abierta")
 }
 
-http_json <- function(url, intentos = 4) {
+http_json <- function(url, intentos = 3) {
+  # Si Yahoo ha fallado varias veces seguidas, está bloqueando: no insistir
+  if (SESION$fallos_seguidos >= 4) return(NULL)
   if (is.null(SESION$h)) abrir_sesion()
   for (i in seq_len(intentos)) {
     u <- url
@@ -103,6 +106,7 @@ http_json <- function(url, intentos = 4) {
     if (i %% 2 == 0) u <- sub("://query1\\.", "://query2.", u) else u <- sub("://query2\\.", "://query1.", u)
     r <- tryCatch(curl_fetch_memory(u, handle = SESION$h), error = function(e) e)
     if (!inherits(r, "error") && r$status_code == 200) {
+      SESION$fallos_seguidos <- 0
       return(tryCatch(fromJSON(rawToChar(r$content), simplifyVector = FALSE),
                       error = function(e) NULL))
     }
@@ -112,8 +116,14 @@ http_json <- function(url, intentos = 4) {
       msg("   ! Yahoo respondió", estado, "para", sub("\\?.*", "", url))
     }
     if (identical(estado, 404L)) return(NULL)            # el ticker no existe
+    if (i == intentos) break
     if (estado %in% c(401L, 403L)) abrir_sesion()         # sesión caducada
-    Sys.sleep(if (identical(estado, 429L)) 10 * i else 2 * i)  # 429 = demasiadas peticiones
+    Sys.sleep(if (identical(estado, 429L)) 5 * i else 2 * i)  # 429 = demasiadas peticiones
+  }
+  SESION$fallos_seguidos <- SESION$fallos_seguidos + 1
+  if (SESION$fallos_seguidos == 4) {
+    msg("!! Yahoo Finance está rechazando las peticiones desde este servidor.",
+        "Se omiten las descargas restantes y se usan los datos guardados (si los hay).")
   }
   NULL
 }
