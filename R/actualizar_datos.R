@@ -2,8 +2,8 @@
 # =============================================================================
 #  actualizar_datos.R
 #
-#  Lee el catálogo de fondos (isins.csv), traduce cada ISIN a su ticker de
-#  Yahoo Finance, descarga el histórico de precios, lo convierte a una moneda
+#  Lee el catálogo de fondos (isins.csv), descarga el histórico de precios de
+#  cada ISIN desde justETF (o, si no está, desde Yahoo Finance), lo convierte a una moneda
 #  común (EUR por defecto), lo pasa a frecuencia semanal y genera
 #  docs/datos.js, que es el archivo que lee la página web.
 #
@@ -181,24 +181,99 @@ descargar_yahoo <- function(ticker, desde = CONFIG$desde) {
   df
 }
 
-# Descarga con caché: si Yahoo falla, se usan los últimos datos guardados.
-archivo_cache <- function(ticker) {
-  file.path(D_CACHE, paste0(gsub("[^A-Za-z0-9._-]", "_", ticker), ".csv"))
+# ---------------------------------------------------------------------------
+# 2b. justETF: histórico por ISIN, ya en la moneda base, con dividendos
+# ---------------------------------------------------------------------------
+# justETF no tiene API oficial; se usa la misma petición que hace su web para
+# dibujar el gráfico de cada ETF. Cubre ETFs y ETCs europeos (no índices ni
+# fondos no cotizados, que se buscan en Yahoo).
+JUSTETF <- new.env()
+JUSTETF$fallos_seguidos <- 0
+JUSTETF$avisos <- 0
+
+http_justetf <- function(url, intentos = 3) {
+  if (JUSTETF$fallos_seguidos >= 4) return(NULL)
+  for (i in seq_len(intentos)) {
+    h <- new_handle(useragent = UA, timeout = 40, connecttimeout = 10, followlocation = TRUE)
+    handle_setheaders(h, "Accept" = "application/json, text/plain, */*",
+                      "Accept-Language" = "en-US,en;q=0.9",
+                      "Referer" = "https://www.justetf.com/en/")
+    r <- tryCatch(curl_fetch_memory(url, handle = h), error = function(e) e)
+    if (!inherits(r, "error") && r$status_code == 200) {
+      JUSTETF$fallos_seguidos <- 0
+      return(tryCatch(fromJSON(rawToChar(r$content), simplifyVector = FALSE),
+                      error = function(e) NULL))
+    }
+    estado <- if (inherits(r, "error")) conditionMessage(r) else r$status_code
+    if (estado %in% c(400L, 404L, 500L)) return(NULL)   # justETF no tiene ese ISIN
+    if (JUSTETF$avisos < 15) {
+      JUSTETF$avisos <- JUSTETF$avisos + 1
+      msg("   ! justETF respondió", estado, "para", sub("\\?.*", "", url))
+    }
+    if (i < intentos) Sys.sleep(if (identical(estado, 429L)) 5 * i else 2 * i)
+  }
+  JUSTETF$fallos_seguidos <- JUSTETF$fallos_seguidos + 1
+  if (JUSTETF$fallos_seguidos == 4) {
+    msg("!! justETF está rechazando las peticiones desde este servidor; se deja de intentar.")
+  }
+  NULL
 }
 
-obtener_precios <- function(ticker) {
-  df <- descargar_yahoo(ticker)
+descargar_justetf <- function(isin, moneda = CONFIG$moneda_base) {
+  if (!moneda %in% c("EUR", "USD", "CHF", "GBP")) return(NULL)  # monedas que ofrece justETF
+  url <- paste0("https://www.justetf.com/api/etfs/", isin, "/performance-chart",
+                "?locale=en&currency=", moneda, "&valuesType=MARKET_VALUE",
+                "&reduceData=false&includeDividends=false&features=DIVIDENDS")
+  js <- http_justetf(url)
+  s  <- js$series
+  if (is.null(s) || length(s) < 10) return(NULL)
+  fecha <- as.Date(vapply(s, function(x) x$date %||% NA_character_, ""))
+  valor <- num(lapply(s, function(x) x$value$raw))
+  df <- data.frame(fecha = fecha, precio = valor)
+  df <- df[!is.na(df$fecha) & !is.na(df$precio) & df$precio > 0, ]
+  df <- df[order(df$fecha), ]
+  df <- df[!duplicated(df$fecha, fromLast = TRUE), ]
+  if (nrow(df) < 10) return(NULL)
+
+  # Los fondos de distribución reparten dividendos: se reinvierten para que la
+  # serie refleje la rentabilidad total (igual que el "cierre ajustado" de Yahoo)
+  dv <- js$features$DIVIDENDS
+  if (length(dv) > 0) {
+    fd <- as.Date(vapply(dv, function(x) x$date %||% NA_character_, ""))
+    vd <- num(lapply(dv, function(x) x$value$raw))
+    factor <- rep(1, nrow(df))
+    for (k in order(fd)) {
+      if (is.na(fd[k]) || is.na(vd[k]) || vd[k] <= 0) next
+      j <- which(df$fecha >= fd[k])[1]
+      if (is.na(j)) next
+      factor[j:nrow(df)] <- factor[j:nrow(df)] * (1 + vd[k] / df$precio[j])
+    }
+    df$precio <- df$precio * factor
+  }
+  df <- df[df$fecha >= CONFIG$desde, ]
+  df$moneda <- moneda
+  df
+}
+
+# Descarga con caché: si la fuente falla, se usan los últimos datos guardados.
+archivo_cache <- function(clave) {
+  file.path(D_CACHE, paste0(gsub("[^A-Za-z0-9._-]", "_", clave), ".csv"))
+}
+
+obtener_precios <- function(clave, descargar = function() descargar_yahoo(clave),
+                            fuente = "yahoo") {
+  df <- descargar()
   Sys.sleep(CONFIG$pausa_seg)
   if (!is.null(df)) {
-    write.csv(df, archivo_cache(ticker), row.names = FALSE)
-    attr(df, "fuente") <- "yahoo"
+    write.csv(df, archivo_cache(clave), row.names = FALSE)
+    attr(df, "fuente") <- fuente
     return(df)
   }
-  f <- archivo_cache(ticker)
+  f <- archivo_cache(clave)
   if (file.exists(f)) {
     df <- read.csv(f, stringsAsFactors = FALSE)
     df$fecha <- as.Date(df$fecha)
-    attr(df, "fuente") <- "cache"
+    attr(df, "fuente") <- paste(fuente, "(caché)")
     return(df)
   }
   NULL
@@ -335,55 +410,53 @@ main <- function() {
     series  <- lapply(d$assets, function(a) a$precio)
     info    <- d$assets
   } else {
-    # --- Resolver tickers -------------------------------------------------
     resueltos <- if (file.exists(F_TICKERS))
       read.csv(F_TICKERS, stringsAsFactors = FALSE, colClasses = "character")
     else data.frame(isin = character(), ticker = character())
 
-    for (i in seq_len(nrow(catalogo))) {
-      if (catalogo$ticker[i] != "") next
-      isin <- catalogo$isin[i]
+    ticker_de <- function(isin) {
       previo <- resueltos$ticker[resueltos$isin == isin]
-      if (length(previo) == 1 && !is.na(previo) && previo != "") {
-        catalogo$ticker[i] <- previo
-        next
-      }
+      if (length(previo) == 1 && !is.na(previo) && previo != "") return(previo)
       tk <- resolver_isin(isin)
       Sys.sleep(CONFIG$pausa_seg)
-      if (is.na(tk)) {
-        msg("  x", isin, "- Yahoo no encuentra este ISIN")
-        fallos[[length(fallos) + 1]] <- list(isin = isin, nombre = catalogo$nombre[i],
-                                             motivo = "ISIN no encontrado en Yahoo Finance")
-      } else {
-        msg("  ", isin, "->", tk)
-        catalogo$ticker[i] <- tk
-        resueltos <- rbind(resueltos[resueltos$isin != isin, ],
-                           data.frame(isin = isin, ticker = tk))
+      if (!is.na(tk)) {
+        msg("   ", isin, "-> ticker de Yahoo", tk)
+        resueltos <<- rbind(resueltos[resueltos$isin != isin, ],
+                            data.frame(isin = isin, ticker = tk))
+        return(tk)
       }
+      ""
     }
-    write.csv(resueltos, F_TICKERS, row.names = FALSE)
 
-    # --- Descargar precios ------------------------------------------------
+    # --- Descargar precios: justETF por ISIN; si no, Yahoo por ticker -------
     semanales <- list(); info <- list()
     for (i in seq_len(nrow(catalogo))) {
-      tk <- catalogo$ticker[i]
-      if (tk == "") next
-      df <- obtener_precios(tk)
+      isin <- catalogo$isin[i]; tk <- catalogo$ticker[i]; df <- NULL
+      if (isin != "") {
+        df <- obtener_precios(paste0("justetf_", isin),
+                              function() descargar_justetf(isin), "justetf")
+      }
       if (is.null(df)) {
-        msg("  x", tk, "- sin datos")
-        fallos[[length(fallos) + 1]] <- list(isin = catalogo$isin[i], nombre = catalogo$nombre[i],
-                                             motivo = paste("Sin datos para el ticker", tk))
+        if (tk == "" && isin != "") tk <- ticker_de(isin)
+        if (tk != "") df <- obtener_precios(tk)
+      }
+      etiqueta <- if (isin != "") isin else tk
+      if (is.null(df)) {
+        msg("  x", sprintf("%-14s", etiqueta), "- sin datos en justETF ni en Yahoo Finance")
+        fallos[[length(fallos) + 1]] <- list(isin = isin, nombre = catalogo$nombre[i],
+                                             motivo = "Sin datos en justETF ni en Yahoo Finance")
         next
       }
       moneda <- df$moneda[1]
       sem <- convertir_a_base(a_semanal(df), moneda)
-      msg("  ok", sprintf("%-10s", tk), moneda, "->", CONFIG$moneda_base,
-          "|", nrow(sem), "semanas desde", format(min(sem$semana)),
-          if (attr(df, "fuente") == "cache") "(desde caché)" else "")
+      msg("  ok", sprintf("%-14s", etiqueta), sprintf("%-16s", attr(df, "fuente")), moneda,
+          "|", nrow(sem), "semanas desde", format(min(sem$semana)))
       semanales[[as.character(i)]] <- sem
-      info[[as.character(i)]] <- list(ticker = tk, moneda = normalizar_moneda(moneda),
+      info[[as.character(i)]] <- list(ticker = tk,
+                                      moneda = normalizar_moneda(moneda),
                                       fuente = attr(df, "fuente"))
     }
+    write.csv(resueltos, F_TICKERS, row.names = FALSE)
     if (length(semanales) == 0) stop("No se ha podido descargar ningún activo.")
 
     ini <- min(do.call(c, lapply(semanales, function(s) min(s$semana))))

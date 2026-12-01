@@ -4,9 +4,18 @@ Herramienta web para comparar la **correlación entre fondos y ETFs** a partir d
 Sirve para detectar fondos que parecen distintos pero se mueven casi igual (por ejemplo,
 un MSCI World y un S&P 500) y para encontrar alternativas que aporten diversificación real.
 
-- **R** descarga los precios de Yahoo Finance, los convierte a euros y genera los datos.
+- **R** descarga los precios (de justETF por ISIN y, si no está, de Yahoo Finance), los pasa a euros y genera los datos.
 - **Una página HTML estática** (sin servidor) hace los cálculos en el navegador.
 - **GitHub Actions** actualiza los datos cada semana y publica la página en **GitHub Pages**.
+
+## 👉 Usar la herramienta
+
+**Abre la página en el navegador:** https://alaitzz.github.io/Correlacion-Carteras/
+
+No hay que descargar ni instalar nada, ni tener cuenta en GitHub. Funciona en ordenador y en móvil.
+Puedes compartir ese enlace con quien quieras.
+
+*Todo lo que sigue en este documento es solo para quien mantiene la herramienta.*
 
 ## Qué permite hacer la página
 
@@ -19,7 +28,7 @@ un MSCI World y un S&P 500) y para encontrar alternativas que aporten diversific
 7. Ver la **correlación móvil** entre dos fondos (o entre un fondo y tu cartera), para ver si aguanta en las crisis.
 8. Copiar un enlace que abre la página con la misma selección.
 
-## Puesta en marcha (unos 10 minutos)
+## Para quien la mantiene: puesta en marcha (unos 10 minutos)
 
 1. **Crea un repositorio** en GitHub (por ejemplo `correlacion-carteras`). Puede ser público o
    privado, pero GitHub Pages en repositorios privados requiere un plan de pago.
@@ -68,7 +77,11 @@ de la ejecución en *Actions* da el detalle.
 > Fidelity, etc., con tickers del tipo `0P0000…F`. Si la búsqueda por ISIN no los encuentra,
 > busca el fondo en finance.yahoo.com y copia el ticker en la columna `ticker`.
 
-## Ejecutarlo en tu ordenador
+## Opcional: generar los datos en tu ordenador
+
+No es necesario para usar la página. Solo sirve si GitHub no consigue descargar los datos de Yahoo
+(a veces Yahoo bloquea a los servidores de GitHub). En ese caso, la página se sigue publicando con los
+últimos datos buenos y puedes generarlos tú y subir el archivo `docs/datos.js` al repositorio.
 
 Necesitas R (≥ 4.0) y dos paquetes:
 
@@ -81,7 +94,9 @@ Rscript R/actualizar_datos.R           # datos reales
 DEMO=1 Rscript R/actualizar_datos.R    # datos simulados, sin conexión
 ```
 
-Después, abre `docs/index.html` en el navegador (doble clic; no hace falta servidor).
+Después, sube a GitHub el archivo `docs/datos.js` que se ha generado (*Add file → Upload files*
+dentro de la carpeta `docs`). La página se vuelve a publicar sola con esos datos.
+También puedes abrir `docs/index.html` con doble clic para verla en local.
 
 Opciones (variables de entorno):
 
@@ -104,8 +119,9 @@ datos/tickers_resueltos.csv    Traducciones ISIN → ticker ya encontradas
 
 ## Metodología
 
-- **Precios**: cierre ajustado por dividendos y splits (Yahoo Finance), convertido a la moneda base
-  con el tipo de cambio de cada semana. Para un inversor en euros, el efecto divisa forma parte del riesgo real.
+- **Precios**: para cada ISIN se intenta primero **justETF** (precios ya en la moneda base; los dividendos
+  de los fondos de distribución se reinvierten). Si justETF no lo tiene (índices, fondos no cotizados), se usa
+  **Yahoo Finance** (cierre ajustado), convertido a la moneda base con el tipo de cambio de cada semana. Para un inversor en euros, el efecto divisa forma parte del riesgo real.
 - **Frecuencia**: semanal, con el cierre del viernes. Las rentabilidades diarias subestiman la correlación
   entre bolsas con horarios distintos (Europa frente a EE. UU. o Asia). Opcionalmente, también mensual.
 - **Correlación**: Pearson entre rentabilidades, por pares, usando solo las fechas comunes. Exige un
@@ -116,8 +132,8 @@ datos/tickers_resueltos.csv    Traducciones ISIN → ticker ya encontradas
 
 ## Limitaciones
 
-- Yahoo Finance no tiene una API oficial: puede cambiar o limitar el acceso. El script reintenta las
-  descargas y, si fallan, mantiene los últimos datos guardados.
+- Ni justETF ni Yahoo Finance ofrecen una API oficial: pueden cambiar o limitar el acceso (Yahoo, de hecho,
+  suele bloquear a los servidores de GitHub). Si una descarga falla, se mantienen los últimos datos guardados.
 - Los índices (`^GSPC`, `^NYA`…) son índices de precio, sin dividendos. Para correlaciones el efecto es mínimo.
 - La correlación pasada no garantiza la futura. En las crisis, las correlaciones tienden a subir justo cuando más falta hace diversificar.
 - Correlación baja no significa buena inversión. Esta herramienta es informativa y **no es asesoramiento financiero**.

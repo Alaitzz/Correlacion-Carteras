@@ -240,7 +240,7 @@
 
   <section class="card foot">
     <h2 style="margin-bottom:10px">Cómo se calcula y qué tener en cuenta</h2>
-    <p><b>Datos:</b> precios de cierre ajustados por dividendos de Yahoo Finance, convertidos a <span class="base"></span> y
+    <p><b>Datos:</b> precios de justETF para los ETFs (buscados por ISIN, con los dividendos reinvertidos) y de Yahoo Finance para índices y fondos no cotizados, en <span class="base"></span> y
       agrupados por semanas (cierre del viernes). Se usan rentabilidades semanales para evitar el desfase horario entre bolsas.</p>
     <p><b>Correlación:</b> coeficiente de Pearson entre las rentabilidades de cada par, usando solo las fechas en las que existen ambos fondos.
       Si un fondo es reciente, la comparación abarca menos tiempo (lo verás en el detalle de cada casilla).</p>
@@ -452,7 +452,7 @@ function renderCatalogo() {
       total++;
       const l = document.createElement("label"); l.className = "item";
       l.innerHTML = `<input type="checkbox" ${st.sel.includes(a.id) ? "checked" : ""}>
-        <span><span class="nm">${esc(a.nombre)}</span><br><span class="id">${esc(a.isin || "índice")} · ${esc(a.ticker)} · desde ${a.inicio.slice(0, 4)}</span></span>`;
+        <span><span class="nm">${esc(a.nombre)}</span><br><span class="id">${[a.isin || "índice", a.ticker, "desde " + a.inicio.slice(0, 4)].filter(Boolean).map(esc).join(" · ")}</span></span>`;
       l.querySelector("input").addEventListener("change", (e) => { e.target.checked ? añadir(a.id) : quitar(a.id); });
       cont.appendChild(l);
     }
