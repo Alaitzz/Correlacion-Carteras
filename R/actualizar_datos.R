@@ -59,15 +59,61 @@ msg <- function(...) cat(format(Sys.time(), "%H:%M:%S"), "|", ..., "\n")
 UA <- paste("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
             "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
-http_json <- function(url, intentos = 3) {
+# Yahoo exige una sesión: una cookie (se obtiene visitando fc.yahoo.com) y un
+# "crumb" (código ligado a esa cookie) que se añade a cada petición. Sin ellos
+# responde 401/403/429, sobre todo a servidores como los de GitHub Actions.
+SESION <- new.env()
+SESION$avisos <- 0
+
+nuevo_handle <- function() {
+  h <- new_handle(useragent = UA, timeout = 30, followlocation = TRUE,
+                  cookiefile = "")  # activa el almacén de cookies en memoria
+  handle_setheaders(h, "Accept" = "application/json,text/html,*/*",
+                    "Accept-Language" = "en-US,en;q=0.9")
+  h
+}
+
+abrir_sesion <- function() {
+  h <- nuevo_handle()
+  for (u in c("https://fc.yahoo.com", "https://finance.yahoo.com/")) {
+    tryCatch(curl_fetch_memory(u, handle = h), error = function(e) NULL)
+  }
+  crumb <- NA_character_
+  for (host in c("query1", "query2")) {
+    r <- tryCatch(curl_fetch_memory(
+      paste0("https://", host, ".finance.yahoo.com/v1/test/getcrumb"), handle = h),
+      error = function(e) NULL)
+    txt <- if (is.null(r)) "" else rawToChar(r$content)
+    if (!is.null(r) && r$status_code == 200 && nchar(txt) > 0 && nchar(txt) < 40 &&
+        !grepl("[<{ ]", txt)) { crumb <- txt; break }
+    msg("   sesión Yahoo:", host, "getcrumb ->",
+        if (is.null(r)) "sin respuesta" else r$status_code)
+  }
+  SESION$h <- h
+  SESION$crumb <- crumb
+  msg("Sesión Yahoo", if (is.na(crumb)) "SIN crumb (se intenta igualmente)" else "abierta")
+}
+
+http_json <- function(url, intentos = 4) {
+  if (is.null(SESION$h)) abrir_sesion()
   for (i in seq_len(intentos)) {
-    h <- new_handle(useragent = UA, timeout = 30, followlocation = TRUE)
-    r <- tryCatch(curl_fetch_memory(url, handle = h), error = function(e) NULL)
-    if (!is.null(r) && r$status_code == 200) {
+    u <- url
+    if (!is.na(SESION$crumb)) u <- paste0(u, "&crumb=", curl_escape(SESION$crumb))
+    # alterna entre los dos servidores de Yahoo en cada intento
+    if (i %% 2 == 0) u <- sub("://query1\\.", "://query2.", u) else u <- sub("://query2\\.", "://query1.", u)
+    r <- tryCatch(curl_fetch_memory(u, handle = SESION$h), error = function(e) e)
+    if (!inherits(r, "error") && r$status_code == 200) {
       return(tryCatch(fromJSON(rawToChar(r$content), simplifyVector = FALSE),
                       error = function(e) NULL))
     }
-    Sys.sleep(2 * i)
+    estado <- if (inherits(r, "error")) conditionMessage(r) else r$status_code
+    if (SESION$avisos < 15) {   # muestra los primeros errores en el registro
+      SESION$avisos <- SESION$avisos + 1
+      msg("   ! Yahoo respondió", estado, "para", sub("\\?.*", "", url))
+    }
+    if (identical(estado, 404L)) return(NULL)            # el ticker no existe
+    if (estado %in% c(401L, 403L)) abrir_sesion()         # sesión caducada
+    Sys.sleep(if (identical(estado, 429L)) 10 * i else 2 * i)  # 429 = demasiadas peticiones
   }
   NULL
 }
