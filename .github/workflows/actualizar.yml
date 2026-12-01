@@ -36,7 +36,12 @@ jobs:
 
       - name: Instalar paquetes de R
         run: Rscript -e 'install.packages(c("jsonlite", "curl"))'
-
+        
+      - name: Leer la composición de los fondos
+        id: posiciones
+        continue-on-error: true
+        run: Rscript R/actualizar_posiciones.R
+        
       - name: Descargar precios y generar docs/datos.js
         id: datos
         continue-on-error: true
@@ -46,11 +51,11 @@ jobs:
           FECHA_INICIO: "2005-01-01"
 
       - name: Guardar datos en el repositorio
-        if: steps.datos.outcome == 'success'
+        if: steps.datos.outcome == 'success' || steps.posiciones.outcome == 'success'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/datos.js datos/
+          git add -A docs datos
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos."
           else
