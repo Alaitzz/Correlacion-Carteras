@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>¿Tus fondos se parecen demasiado?</title>
+<title>Solapa · ¿Tus fondos se parecen demasiado?</title>
 <meta name="description" content="Comprueba si los fondos y ETFs de tu cartera se mueven igual y descubre qué podrías añadir para repartir mejor el riesgo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,6 +63,31 @@
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 
+
+  /* Portada */
+  .hero {
+    position: relative; min-height: min(88vh, 820px); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; color: #fff; padding: 96px 24px 80px;
+    background-color: #5f6c79;
+    background-image: linear-gradient(180deg, rgba(20,26,33,.30) 0%, rgba(20,26,33,.10) 40%, rgba(20,26,33,.55) 100%),
+      url("hero.jpg"), url("fondo-hero.svg");
+    background-size: cover, cover, cover; background-position: center, center, center bottom;
+  }
+  .brand { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; text-align: left; color: #fff; text-decoration: none; }
+  .brand svg { width: 40px; height: 40px; flex: none; }
+  .brand b { display: block; font-size: 19px; line-height: 1.1; font-weight: 700; }
+  .brand span { display: block; white-space: nowrap; font-size: 15px; line-height: 1.2; opacity: .85; }
+  .hero h1 { color: #fff; max-width: 19ch; margin: 0 auto 22px; font-size: clamp(42px, 7.4vw, 92px); line-height: 1.02; letter-spacing: -0.025em; text-shadow: 0 2px 30px rgba(0,0,0,.25); }
+  .hero h1 .ligero { display: block; font-weight: 400; }
+  .hero h1 .fuerte { display: block; font-weight: 800; }
+  .hero .bajada { font-size: clamp(18px, 2.2vw, 24px); font-weight: 600; margin: 0 0 30px; text-shadow: 0 1px 16px rgba(0,0,0,.3); }
+  .hero .acciones { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .hero .acciones button { font-size: 16px; padding: 12px 20px; border-radius: 999px; }
+  .hero .btn-claro { background: #fff; color: #16202b; border-color: #fff; font-weight: 600; }
+  .hero .btn-claro:hover { background: #f1f1f1; }
+  .hero .btn-borde { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.7); backdrop-filter: blur(4px); }
+  .hero .btn-borde:hover { background: rgba(255,255,255,.18); }
+  main { padding-top: 40px; }
   .note { background: var(--note-bg); border-left: 3px solid var(--note-line); padding: 10px 14px; margin: 18px 0; font-size: 15px; max-width: 70ch; border-radius: 0 6px 6px 0; }
 
   /* Selección */
@@ -160,16 +185,27 @@
 </style>
 </head>
 <body>
+<header class="hero">
+  <a class="brand" href="#" aria-label="Solapa, inicio">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="15" cy="20" r="11" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="25" cy="20" r="11" fill="#f2a33a" fill-opacity=".9"/></svg>
+    <span><b>Solapa</b><span>Comprueba tus fondos</span></span>
+  </a>
+  <h1><span class="ligero">¿Tus fondos se parecen</span><span class="fuerte">demasiado?</span></h1>
+  <p class="bajada">Descúbrelo en 30 segundos</p>
+  <div class="acciones">
+    <button class="btn-claro" id="btn-empezar">Comprobar mis fondos</button>
+    <button class="btn-borde" id="btn-ejemplo">Ver un ejemplo</button>
+  </div>
+</header>
 <main>
-  <header>
-    <h1>¿Tus fondos se parecen demasiado?</h1>
+  <div>
     <p class="intro">Si dos fondos suben y bajan a la vez, tener los dos no reparte tu riesgo: es como tener más de lo mismo.
-      Elige tus fondos y verás cuánto se parecen y qué podrías añadir para diversificar de verdad.</p>
+      Elige tus fondos y verás cuánto se parecen, qué tienen dentro y qué podrías añadir para diversificar de verdad.</p>
     <div id="demo-banner" class="note" hidden>Estás viendo <b>datos de prueba</b>, no precios reales. Se sustituirán en la próxima actualización automática.</div>
     <p class="small faint" id="meta"></p>
-  </header>
+  </div>
 
-  <section aria-labelledby="t-elegir">
+  <section aria-labelledby="t-elegir" id="elegir" style="margin-top:32px">
     <h2 id="t-elegir">Tus fondos</h2>
     <p class="lead">Busca por nombre o por ISIN (el código de 12 caracteres que identifica cada fondo, como IE00B4L5Y983) y marca los que tienes.</p>
     <div class="pick">
@@ -981,6 +1017,14 @@ function init() {
   document.querySelectorAll(".base").forEach((e) => (e.textContent = D.moneda_base === "EUR" ? "euros" : D.moneda_base));
   const act = new Date(D.generado.slice(0, 10) + "T00:00:00Z");
   $("#meta").textContent = `${ACT.length} fondos disponibles. Datos actualizados el ${act.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.`;
+  $("#btn-empezar").addEventListener("click", () => { $("#elegir").scrollIntoView({ behavior: "smooth" }); setTimeout(() => $("#buscar").focus({ preventScroll: true }), 500); });
+  $("#btn-ejemplo").addEventListener("click", () => {
+    const ej = ["IE00B4L5Y983", "IE00B5BMR087", "IE00B53SZB19"].filter((id) => BYID[id]);
+    if (ej.length < 2) return;
+    st.sel = ej; st.pesos = {}; ej.forEach((id) => (st.pesos[id] = 1)); st._cmpAuto = true;
+    actualizar(true);
+    $("#t-veredicto").parentElement.scrollIntoView({ behavior: "smooth" });
+  });
   $("#buscar").addEventListener("input", renderCatalogo);
   $("#btn-pegar").addEventListener("click", () => {
     const toks = $("#pegar").value.toUpperCase().split(/[\s,;]+/).filter(Boolean);
